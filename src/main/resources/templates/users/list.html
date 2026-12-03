@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head><title>Danh sách người dùng</title></head>
+<body>
+<section layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Danh sách người dùng</h2>
+        <a class="btn btn-primary" th:href="@{/users/add}"><i class="bi bi-person-plus"></i> Thêm người dùng</a>
+    </div>
+
+    <form th:action="@{/users}" method="get" class="d-flex mb-3">
+        <input class="form-control me-2" type="search" name="keyword" th:value="${keyword}"
+               placeholder="Nhập họ tên để tìm...">
+        <button class="btn btn-outline-success" type="submit">Tìm</button>
+        <a th:href="@{/users}" class="btn btn-outline-secondary ms-2">Hủy</a>
+    </form>
+
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>ID</th><th>Họ tên</th><th>Email</th><th>Giới tính</th><th>Tuổi</th>
+                    <th>Thành phố</th><th>Mục tiêu (goal_id)</th><th>Ảnh</th><th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="u : ${users}">
+                    <td th:text="${u.id}"></td>
+                    <td><a th:href="@{/users/{id}(id=${u.id})}" th:text="${u.fullName}"></a></td>
+                    <td th:text="${u.email}"></td>
+                    <td th:text="${u.gender.label}"></td>
+                    <td th:text="${u.age}"></td>
+                    <td th:text="${u.city}"></td>
+                    <td th:text="${u.goal != null ? u.goal.name + ' (' + u.goal.id + ')' : '(Chưa có)'}"></td>
+                    <td th:text="${#lists.size(u.photos)}"></td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-secondary" th:href="@{/users/edit/{id}(id=${u.id})}">
+                            <i class="bi bi-pencil-square"></i> Sửa</a>
+                        <form th:action="@{/users/delete/{id}(id=${u.id})}" method="post" class="d-inline"
+                              onsubmit="return confirm('Xóa người dùng này? Ảnh của người dùng cũng bị xóa.')">
+                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash3"></i> Xóa</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(users)}">
+                    <td colspan="9" class="text-center text-muted py-4">
+                        <em th:text="${keyword == null or keyword == '' ? 'Chưa có dữ liệu' : 'Không tìm thấy kết quả nào'}"></em>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+</body>
+</html>

@@ -1,0 +1,119 @@
+package com.hutech.matching.controller;
+
+import com.hutech.matching.exception.BusinessException;
+import com.hutech.matching.model.AppUser;
+import com.hutech.matching.model.Gender;
+import com.hutech.matching.service.IGoalService;
+import com.hutech.matching.service.IUserService;
+import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+@RequestMapping("/users")
+public class UserController {
+
+    @Autowired
+    private IUserService userService;
+
+    @Autowired
+    private IGoalService goalService;
+
+    // READ + SEARCH: GET /users?keyword=...
+    @GetMapping
+    public String listUsers(@RequestParam(value = "keyword", required = false) String keyword, Model model) {
+        model.addAttribute("users", userService.searchUsers(keyword));
+        model.addAttribute("keyword", keyword);
+        return "users/list";
+    }
+
+    // Xem chi tiết: GET /users/5 (id không tồn tại -> trang 404)
+    @GetMapping("/{id}")
+    public String detail(@PathVariable Long id, Model model) {
+        model.addAttribute("user", userService.getUserById(id));
+        return "users/detail";
+    }
+
+    // CREATE - form
+    @GetMapping("/add")
+    public String showAddForm(Model model) {
+        model.addAttribute("user", new AppUser());
+        loadFormData(model);
+        return "users/add";
+    }
+
+    // CREATE - xử lý
+    @PostMapping("/add")
+    public String addUser(@Valid @ModelAttribute("user") AppUser user, BindingResult bindingResult,
+                          Model model, RedirectAttributes ra) {
+        if (bindingResult.hasErrors()) {
+            loadFormData(model);
+            return "users/add";
+        }
+        try {
+            AppUser saved = userService.addUser(user);
+            ra.addFlashAttribute("success", "Đã thêm người dùng #" + saved.getId() + " - " + saved.getFullName());
+        } catch (BusinessException ex) {
+            rejectOnForm(bindingResult, ex);
+            loadFormData(model);
+            return "users/add";
+        }
+        return "redirect:/users";
+    }
+
+    // UPDATE - form
+    @GetMapping("/edit/{id}")
+    public String showEditForm(@PathVariable Long id, Model model) {
+        AppUser user = userService.getUserById(id);
+        if (user.getGoal() != null) {
+            user.setGoalId(user.getGoal().getId());   // để dropdown chọn sẵn giá trị
+        }
+        model.addAttribute("user", user);
+        loadFormData(model);
+        return "users/edit";
+    }
+
+    // UPDATE - xử lý
+    @PostMapping("/edit")
+    public String updateUser(@Valid @ModelAttribute("user") AppUser user, BindingResult bindingResult,
+                             Model model, RedirectAttributes ra) {
+        if (bindingResult.hasErrors()) {
+            loadFormData(model);
+            return "users/edit";
+        }
+        try {
+            userService.updateUser(user);
+            ra.addFlashAttribute("success", "Đã cập nhật người dùng #" + user.getId());
+        } catch (BusinessException ex) {
+            rejectOnForm(bindingResult, ex);
+            loadFormData(model);
+            return "users/edit";
+        }
+        return "redirect:/users";
+    }
+
+    // DELETE
+    @PostMapping("/delete/{id}")
+    public String deleteUser(@PathVariable Long id, RedirectAttributes ra) {
+        userService.deleteUser(id);
+        ra.addFlashAttribute("success", "Đã xóa người dùng #" + id);
+        return "redirect:/users";
+    }
+
+    private void loadFormData(Model model) {
+        model.addAttribute("goals", goalService.getAll());
+        model.addAttribute("genders", Gender.values());
+    }
+
+    private void rejectOnForm(BindingResult bindingResult, BusinessException ex) {
+        if (ex.getField() != null) {
+            bindingResult.rejectValue(ex.getField(), "business", ex.getMessage());
+        } else {
+            bindingResult.reject("business", ex.getMessage());
+        }
+    }
+}

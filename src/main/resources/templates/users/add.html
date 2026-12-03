@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head><title>Thêm người dùng</title></head>
+<body>
+<section layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Thêm người dùng</h2>
+        <a class="btn btn-outline-secondary" th:href="@{/users}"><i class="bi bi-arrow-left"></i> Về danh sách</a>
+    </div>
+    <div class="card shadow-sm"><div class="card-body">
+        <form th:action="@{/users/add}" th:object="${user}" method="post" novalidate>
+            <div th:replace="~{users/_form :: fields}"></div>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Lưu</button>
+            <a th:href="@{/users}" class="btn btn-outline-secondary">Hủy</a>
+        </form>
+    </div></div>
+</section>
+</body>
+</html>

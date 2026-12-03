@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head><title>Chi tiết người dùng</title></head>
+<body>
+<section layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0" th:text="${user.fullName}"></h2>
+        <a class="btn btn-outline-secondary" th:href="@{/users}"><i class="bi bi-arrow-left"></i> Về danh sách</a>
+    </div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="card shadow-sm"><div class="card-body">
+                <p><b>ID:</b> <span th:text="${user.id}"></span></p>
+                <p><b>Email:</b> <span th:text="${user.email}"></span></p>
+                <p><b>Giới tính / Tuổi:</b> <span th:text="${user.gender.label + ' / ' + user.age}"></span></p>
+                <p><b>Thành phố:</b> <span th:text="${user.city}"></span></p>
+                <p><b>Mục tiêu (N:1):</b> <span th:text="${user.goal != null ? user.goal.name : '(Chưa có)'}"></span></p>
+                <p class="mb-0"><b>Giới thiệu:</b> <span th:text="${user.bio}"></span></p>
+            </div></div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow-sm"><div class="card-body">
+                <h5>Ảnh hồ sơ (1:N - bảng photos)</h5>
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>ID</th><th>URL</th><th>Ảnh chính</th></tr></thead>
+                    <tbody>
+                    <tr th:each="p : ${user.photos}">
+                        <td th:text="${p.id}"></td><td th:text="${p.url}"></td>
+                        <td th:text="${p.primaryPhoto ? '✔' : ''}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(user.photos)}"><td colspan="3" class="text-muted">Chưa có ảnh</td></tr>
+                    </tbody>
+                </table>
+            </div></div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head><title>Lỗi</title></head>
+<body>
+<section layout:fragment="content">
+    <div class="card border-danger shadow-sm">
+        <div class="card-body">
+            <h2 class="text-danger"><i class="bi bi-exclamation-triangle"></i> Lỗi <span th:text="${status}"></span></h2>
+            <p class="fs-5" th:text="${message}"></p>
+            <a class="btn btn-outline-secondary" th:href="@{/users}">Về danh sách người dùng</a>
+        </div>
+    </div>
+</section>
+</body>
+</html>
