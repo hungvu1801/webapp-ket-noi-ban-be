@@ -10,7 +10,8 @@ Thay ví dụ Book – Category bằng các bảng của đồ án: **Relationsh
 | JDK | 21 |
 | Spring Boot | 3.5.7 (spring-boot-starter-parent) |
 | Spring Data JPA / Hibernate | theo Spring Boot 3.5.7 (Hibernate 6.6.x) |
-| MySQL | 8.x (Laragon) — driver `com.mysql:mysql-connector-j` |
+| MySQL | 8.4 chạy bằng Docker (`docker-compose.yml`) — driver `com.mysql:mysql-connector-j` |
+| Docker | Docker Desktop (có sẵn Docker Compose v2) |
 | Thymeleaf + thymeleaf-layout-dialect | theo Spring Boot 3.5.7 |
 | Validation | spring-boot-starter-validation (Jakarta Validation) |
 | Test | JUnit 5 + H2 (chỉ dùng khi chạy test) |
@@ -39,6 +40,7 @@ relationship_goals (1) ───< (N) users (1) ───< (N) photos
 ## 3. Cấu trúc mã nguồn
 
 ```
+docker-compose.yml              MySQL 8.4 (root, mật khẩu rỗng, cổng 3306, database matching_db)
 src/main/java/com/hutech/matching
 ├── model/        RelationshipGoal, AppUser, Photo, Gender      (Entity)
 ├── repository/   RelationshipGoalRepository, UserRepository, PhotoRepository (JpaRepository)
@@ -52,16 +54,68 @@ sql/kiem_tra_du_lieu.sql        truy vấn kiểm tra DB trước/sau CRUD
 
 ## 4. Cách chạy
 
-1. Mở **Laragon → Start All** (MySQL chạy cổng 3306, user `root`, mật khẩu rỗng).
-   Database `matching_db` sẽ được **tự tạo** (`createDatabaseIfNotExist=true`). Có thể tạo tay trong DBeaver nếu muốn.
-2. Mở thư mục project bằng IntelliJ IDEA → *Trust Project* → chờ Maven tải thư viện.
-3. Nếu MySQL có mật khẩu, sửa `spring.datasource.password` trong `src/main/resources/application.properties`.
-4. **Kết nối DBeaver**: Database → New Database Connection → MySQL → Host `localhost`, Port `3306`, User `root`, Password để trống → Test Connection (lần đầu DBeaver sẽ hỏi tải driver, chọn Download). Nếu báo lỗi *Public Key Retrieval is not allowed*: tab **Driver properties** đặt `allowPublicKeyRetrieval = true`.
-   Mở `sql/kiem_tra_du_lieu.sql` bằng SQL Editor để kiểm tra dữ liệu (Ctrl+Enter chạy 1 câu, Alt+X chạy cả file). Xem ERD: chuột phải `matching_db` → **View Diagram**.
-5. Chạy `MatchingDemoApplication.main()` (hoặc `mvn spring-boot:run`).
-6. Mở http://localhost:8080 → tự chuyển tới `/users`. Lần chạy đầu `DataSeeder` tạo 4 mục tiêu, 5 người dùng, 7 ảnh.
+### 4.1. Khởi động MySQL bằng Docker Compose
 
-Chạy test (không cần MySQL): `mvn test`
+Mở **Docker Desktop**, sau đó mở terminal tại thư mục gốc project (cùng cấp `docker-compose.yml`):
+
+```bash
+docker compose up -d            # tải image mysql:8.4 (lần đầu) và chạy container matching-mysql
+docker compose logs -f mysql    # chờ dòng "ready for connections ... port: 3306" rồi Ctrl+C
+```
+
+Thông tin kết nối:
+
+| Thuộc tính | Giá trị |
+|---|---|
+| Host / Port | `localhost` / `3306` |
+| User / Password | `root` / *(để trống)* |
+| Database | `matching_db` (tạo sẵn bởi biến `MYSQL_DATABASE`) |
+| Charset | `utf8mb4` / `utf8mb4_unicode_ci` |
+| Dữ liệu lưu ở | volume `mysql_data` (không mất khi tắt container) |
+
+Các lệnh thường dùng:
+
+```bash
+docker compose ps                              # xem trạng thái container
+docker exec -it matching-mysql mysql -uroot    # vào MySQL bằng dòng lệnh
+docker compose stop                            # tạm dừng (giữ container + dữ liệu)
+docker compose down                            # xóa container, GIỮ dữ liệu trong volume
+docker compose down -v                         # xóa container + XÓA SẠCH dữ liệu (dùng để reset demo)
+```
+
+> Nếu báo lỗi cổng 3306 đã bị chiếm: tắt MySQL khác đang chạy trên máy (Laragon/XAMPP/MySQL Service),
+> hoặc đổi `ports: ["3307:3306"]` trong `docker-compose.yml` và sửa URL trong `application.properties` thành `localhost:3307`.
+
+### 4.2. Chạy ứng dụng
+
+1. Mở thư mục project bằng IntelliJ IDEA → *Trust Project* → chờ Maven tải thư viện.
+2. Cấu hình kết nối đã khớp với Docker trong `src/main/resources/application.properties` (không cần sửa):
+   ```properties
+   spring.datasource.url=jdbc:mysql://localhost:3306/matching_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true&characterEncoding=UTF-8
+   spring.datasource.username=root
+   spring.datasource.password=
+   ```
+3. Chạy `MatchingDemoApplication.main()` (hoặc `mvn spring-boot:run`).
+4. Mở http://localhost:8080 → tự chuyển tới `/users`. Lần chạy đầu `DataSeeder` tạo 4 mục tiêu, 5 người dùng, 7 ảnh.
+
+Chạy test (không cần MySQL, dùng H2): `mvn test`
+
+### 4.3. Kết nối DBeaver
+
+1. Database → **New Database Connection** → MySQL.
+2. Host `localhost`, Port `3306`, Database `matching_db`, User `root`, Password để trống → **Test Connection**
+   (lần đầu DBeaver hỏi tải driver → chọn **Download**).
+3. Nếu báo *Public Key Retrieval is not allowed*: tab **Driver properties** đặt `allowPublicKeyRetrieval = true`.
+4. Mở `sql/kiem_tra_du_lieu.sql` bằng SQL Editor (Ctrl+Enter chạy 1 câu, Alt+X chạy cả file).
+   Xem ERD: chuột phải `matching_db` → **View Diagram**.
+
+### 4.4. Reset dữ liệu về ban đầu (trước mỗi lần demo)
+
+```bash
+docker compose down -v
+docker compose up -d
+```
+Chờ MySQL sẵn sàng rồi chạy lại ứng dụng → `DataSeeder` tạo lại dữ liệu mẫu.
 
 ## 5. Kịch bản demo (3 phút)
 
@@ -89,11 +143,14 @@ Chạy test (không cần MySQL): `mvn test`
 
 ## 7. Lỗi thường gặp
 
-| Lỗi | Nguyên nhân | Cách xử lý                                                   |
-|---|---|--------------------------------------------------------------|
-| `Communications link failure` | MySQL chưa chạy | Start MySQL bằng Docker                                      |
-| `Access denied for user 'root'` | Sai mật khẩu | Sửa `spring.datasource.password`                             |
+| Lỗi | Nguyên nhân | Cách xử lý |
+|---|---|---|
+| `Communications link failure` | Container MySQL chưa chạy hoặc chưa sẵn sàng | `docker compose up -d`, chờ log "ready for connections" rồi chạy lại ứng dụng |
+| `Bind for 0.0.0.0:3306 failed: port is already allocated` | Máy đã có MySQL khác chiếm cổng 3306 | Tắt MySQL cũ hoặc đổi cổng thành `3307:3306` |
+| `Cannot connect to the Docker daemon` | Docker Desktop chưa mở | Mở Docker Desktop, chờ trạng thái *Engine running* |
+| `Access denied for user 'root'` | Volume cũ được tạo với mật khẩu khác | `docker compose down -v` rồi `docker compose up -d` |
+| `TransactionSystemException` / `ConstraintViolationException` khi lưu | Hibernate validate lại Entity lúc flush (trường `@Transient` có `@NotNull`) | Đã cấu hình `spring.jpa.properties.jakarta.persistence.validation.mode=none` |
 | `LazyInitializationException` | Truy cập quan hệ LAZY ngoài transaction | Truy cập trong Service `@Transactional` hoặc dùng fetch join |
-| Vòng lặp vô hạn khi trả JSON | `@OneToMany` ↔ `@ManyToOne` tham chiếu nhau | Dùng DTO hoặc `@JsonIgnore`                                  |
-| `Cannot delete or update a parent row (1451)` | Xóa bản ghi cha đang được khóa ngoại tham chiếu | Kiểm tra ở Service trước khi xóa                             |
-| `NoSuchElementException` khi `findById().get()` | Bản ghi không tồn tại | Dùng `orElseThrow` với exception riêng                       |
+| Vòng lặp vô hạn khi trả JSON | `@OneToMany` ↔ `@ManyToOne` tham chiếu nhau | Dùng DTO hoặc `@JsonIgnore` |
+| `Cannot delete or update a parent row (1451)` | Xóa bản ghi cha đang được khóa ngoại tham chiếu | Kiểm tra ở Service trước khi xóa |
+| `NoSuchElementException` khi `findById().get()` | Bản ghi không tồn tại | Dùng `orElseThrow` với exception riêng |
