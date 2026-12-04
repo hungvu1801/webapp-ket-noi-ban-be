@@ -3,11 +3,13 @@ package com.hutech.matching.service;
 import com.hutech.matching.exception.BusinessException;
 import com.hutech.matching.exception.ResourceNotFoundException;
 import com.hutech.matching.model.AppUser;
+import com.hutech.matching.model.Photo;
 import com.hutech.matching.model.RelationshipGoal;
 import com.hutech.matching.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -27,6 +29,9 @@ public class UserService implements IUserService {
 
     @Autowired
     private IGoalService goalService;
+
+    @Autowired
+    private PhotoStorage photoStorage;
 
     @Override
     public List<AppUser> getAllUsers() {
@@ -76,6 +81,17 @@ public class UserService implements IUserService {
         existing.setBio(form.getBio());
         existing.setGoal(goalService.getGoalById(form.getGoalId()));
         return userRepository.save(existing);           // id != null -> UPDATE
+    }
+
+    @Override
+    @Transactional
+    public void addPhoto(Long userId, MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            return;
+        }
+        AppUser user = getUserById(userId);
+        String url = photoStorage.store(userId, file);
+        user.addPhoto(new Photo(url, user.getPhotos().isEmpty()));
     }
 
     @Override

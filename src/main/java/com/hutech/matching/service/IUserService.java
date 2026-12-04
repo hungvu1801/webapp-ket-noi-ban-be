@@ -1,6 +1,7 @@
 package com.hutech.matching.service;
 
 import com.hutech.matching.model.AppUser;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -10,5 +11,6 @@ public interface IUserService {
     AppUser getUserById(Long id);
     AppUser addUser(AppUser user);
     AppUser updateUser(AppUser user);
+    void addPhoto(Long userId, MultipartFile file);
     void deleteUser(Long id);
 }
