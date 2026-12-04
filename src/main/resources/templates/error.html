@@ -5,12 +5,10 @@
 <head><title>Lỗi</title></head>
 <body>
 <section layout:fragment="content">
-    <div class="card border-danger shadow-sm">
-        <div class="card-body">
-            <h2 class="text-danger"><i class="bi bi-exclamation-triangle"></i> Lỗi <span th:text="${status}"></span></h2>
-            <p class="fs-5" th:text="${message}"></p>
-            <a class="btn btn-outline-secondary" th:href="@{/users}">Về danh sách người dùng</a>
-        </div>
+    <div class="panel">
+        <h1>Lỗi <span th:text="${status}"></span></h1>
+        <p class="sub" th:text="${message}"></p>
+        <a class="btn btn-grad" th:href="@{/users}">Về danh sách người dùng</a>
     </div>
 </section>
 </body>

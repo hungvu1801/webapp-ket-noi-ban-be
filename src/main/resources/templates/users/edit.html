@@ -5,18 +5,23 @@
 <head><title>Sửa người dùng</title></head>
 <body>
 <section layout:fragment="content">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="mb-0">Sửa người dùng #<span th:text="${user.id}"></span></h2>
-        <a class="btn btn-outline-secondary" th:href="@{/users}"><i class="bi bi-arrow-left"></i> Về danh sách</a>
+    <div class="h-row">
+        <div>
+            <h1>Sửa người dùng #<span th:text="${user.id}"></span></h1>
+            <p class="sub">Cập nhật hồ sơ</p>
+        </div>
+        <a class="btn btn-ghost" th:href="@{/users}">Về danh sách</a>
     </div>
-    <div class="card shadow-sm"><div class="card-body">
-        <form th:action="@{/users/edit}" th:object="${user}" method="post" novalidate>
+    <div class="panel">
+        <form th:action="@{/users/edit}" th:object="${user}" method="post" enctype="multipart/form-data" novalidate>
             <input type="hidden" th:field="*{id}"/>
             <div th:replace="~{users/_form :: fields}"></div>
-            <button type="submit" class="btn btn-primary">Cập nhật</button>
-            <a th:href="@{/users}" class="btn btn-outline-secondary">Hủy</a>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-grad">Cập nhật</button>
+                <a th:href="@{/users}" class="btn btn-ghost">Hủy</a>
+            </div>
         </form>
-    </div></div>
+    </div>
 </section>
 </body>
 </html>
