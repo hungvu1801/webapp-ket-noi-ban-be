@@ -118,7 +118,7 @@ public class UserController {
             userService.addPhoto(userId, photo);
             ra.addFlashAttribute("success", success);
         } catch (BusinessException ex) {
-            ra.addFlashAttribute("error", success + ", nhưng không lưu được ảnh: " + ex.getMessage());
+            ra.addFlashAttribute("error", success + ", but no image is saved: " + ex.getMessage());
         }
     }
 
