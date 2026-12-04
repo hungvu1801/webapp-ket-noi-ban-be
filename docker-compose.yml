@@ -1,4 +1,30 @@
 services:
+  floci:
+    image: floci/floci:latest
+    ports:
+      - "4566:4566"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - floci-data:/app/data
+    environment:
+      FLOCI_STORAGE_MODE: hybrid
+  s3-init:
+    image: amazon/aws-cli
+    depends_on:
+      floci:
+        condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint: [ "/bin/sh", "-c" ]
+    command: |
+      until aws s3api head-bucket --bucket matching-photos --endpoint-url http://floci:4566 \
+        || aws s3 mb s3://matching-photos --endpoint-url http://floci:4566
+      do
+        sleep 2
+      done
+    restart: "no"
   mysql:
     image: mysql:8.4
     container_name: matching-mysql
@@ -12,3 +38,4 @@ services:
     volumes: [mysql_data:/var/lib/mysql]
 volumes:
   mysql_data:
+  floci-data:
