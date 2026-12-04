@@ -11,6 +11,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -49,6 +50,7 @@ public class UserController {
     // CREATE - xử lý
     @PostMapping("/add")
     public String addUser(@Valid @ModelAttribute("user") AppUser user, BindingResult bindingResult,
+                          @RequestParam(value = "photo", required = false) MultipartFile photo,
                           Model model, RedirectAttributes ra) {
         if (bindingResult.hasErrors()) {
             loadFormData(model);
@@ -56,7 +58,8 @@ public class UserController {
         }
         try {
             AppUser saved = userService.addUser(user);
-            ra.addFlashAttribute("success", "Đã thêm người dùng #" + saved.getId() + " - " + saved.getFullName());
+            attachPhoto(saved.getId(), photo, ra,
+                    "Đã thêm người dùng #" + saved.getId() + " - " + saved.getFullName());
         } catch (BusinessException ex) {
             rejectOnForm(bindingResult, ex);
             loadFormData(model);
@@ -80,6 +83,7 @@ public class UserController {
     // UPDATE - xử lý
     @PostMapping("/edit")
     public String updateUser(@Valid @ModelAttribute("user") AppUser user, BindingResult bindingResult,
+                             @RequestParam(value = "photo", required = false) MultipartFile photo,
                              Model model, RedirectAttributes ra) {
         if (bindingResult.hasErrors()) {
             loadFormData(model);
@@ -87,7 +91,7 @@ public class UserController {
         }
         try {
             userService.updateUser(user);
-            ra.addFlashAttribute("success", "Đã cập nhật người dùng #" + user.getId());
+            attachPhoto(user.getId(), photo, ra, "Đã cập nhật người dùng #" + user.getId());
         } catch (BusinessException ex) {
             rejectOnForm(bindingResult, ex);
             loadFormData(model);
@@ -107,6 +111,15 @@ public class UserController {
     private void loadFormData(Model model) {
         model.addAttribute("goals", goalService.getAll());
         model.addAttribute("genders", Gender.values());
+    }
+
+    private void attachPhoto(Long userId, MultipartFile photo, RedirectAttributes ra, String success) {
+        try {
+            userService.addPhoto(userId, photo);
+            ra.addFlashAttribute("success", success);
+        } catch (BusinessException ex) {
+            ra.addFlashAttribute("error", success + ", nhưng không lưu được ảnh: " + ex.getMessage());
+        }
     }
 
     private void rejectOnForm(BindingResult bindingResult, BusinessException ex) {
