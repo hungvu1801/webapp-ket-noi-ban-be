@@ -57,6 +57,7 @@ public class AppUser {
 
     // Quan hệ 1:N - 1 người dùng có nhiều ảnh. Xóa user -> xóa luôn ảnh.
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id ASC")
     private List<Photo> photos = new ArrayList<>();
 
     // Trường tạm nhận goalId từ form, KHÔNG tạo cột trong CSDL

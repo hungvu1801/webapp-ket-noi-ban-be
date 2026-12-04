@@ -19,8 +19,8 @@ public class RelationshipGoal {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @NotBlank(message = "Tên mục tiêu không được để trống")
-    @Size(min = 2, max = 50, message = "Tên mục tiêu từ 2 đến 50 ký tự")
+    @NotBlank(message = "Relationship goal name can not be blanked.")
+    @Size(min = 2, max = 50, message = "Relationship goal must be from 2 to 50 characters.")
     @Column(name = "name", length = 50, nullable = false, unique = true)
     private String name;
 
