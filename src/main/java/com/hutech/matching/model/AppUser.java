@@ -90,6 +90,20 @@ public class AppUser {
         return birthDate == null ? 0 : Period.between(birthDate, LocalDate.now()).getYears();
     }
 
+    /** Ảnh đang được chọn làm ảnh chính. Không lưu thêm cột. */
+    @Transient
+    public Photo getPrimaryPhoto() {
+        if (photos == null || photos.isEmpty()) {
+            return null;
+        }
+        for (Photo photo : photos) {
+            if (photo.isPrimaryPhoto()) {
+                return photo;
+            }
+        }
+        return photos.get(0);
+    }
+
     public void addPhoto(Photo photo) {
         photos.add(photo);
         photo.setUser(this);

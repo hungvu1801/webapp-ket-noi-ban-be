@@ -22,7 +22,7 @@
     <div class="grid">
         <article class="person" th:each="u : ${users}">
             <a class="photo" th:href="@{/users/{id}(id=${u.id})}"
-               th:style="${#lists.isEmpty(u.photos)} ? null : |background-image: linear-gradient(180deg, transparent 45%, rgba(0,0,0,.72)), url(${u.photos[0].url})|">
+               th:style="${u.primaryPhoto == null} ? null : |background-image: linear-gradient(180deg, transparent 45%, rgba(0,0,0,.72)), url(${u.primaryPhoto.url})|">
                 <div>
                     <strong th:text="${u.fullName}">Tên</strong>
                     <span th:text="${u.age}">0</span>

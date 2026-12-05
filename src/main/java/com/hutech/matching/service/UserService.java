@@ -96,6 +96,25 @@ public class UserService implements IUserService {
 
     @Override
     @Transactional
+    public void setPrimaryPhoto(Long userId, Long photoId) {
+        AppUser user = getUserById(userId);
+        boolean found = false;
+        for (Photo photo : user.getPhotos()) {
+            if (photoId.equals(photo.getId())) {
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            throw new ResourceNotFoundException("Can not find photo id = " + photoId);
+        }
+        for (Photo photo : user.getPhotos()) {
+            photo.setPrimaryPhoto(photoId.equals(photo.getId()));
+        }
+    }
+
+    @Override
+    @Transactional
     public void deleteUser(Long id) {
         // deleteById của Spring Data 3 KHÔNG báo lỗi khi id không tồn tại -> tự kiểm tra
         if (!userRepository.existsById(id)) {
