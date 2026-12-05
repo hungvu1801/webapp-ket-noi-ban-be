@@ -18,6 +18,16 @@ public class AppUser {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+//    @NotBlank(message = "UserName can not be blank")
+//    @Size(max = 50, message = "Exceeded 50 characters")
+//    @Column(name = "user_name", length = 50, nullable = false)
+//    private String userName;
+//
+//    @NotBlank(message = "Password can not be blank")
+//    @Size(max = 255, message = "Exceeded 255 characters")
+//    @Column(name = "user_name", length = 255, nullable = false)
+//    private String password;
+
     @NotBlank(message = "Name can not be blank")
     @Size(max = 100, message = "Exceeded 100 characters")
     @Column(name = "full_name", length = 100, nullable = false)
@@ -64,6 +74,10 @@ public class AppUser {
     @Transient
     @NotNull(message = "Please choose connected goal")
     private Integer goalId;
+
+//    @Transient
+//    @NotNull(message = "Please choose connected goal")
+//    private String rawPassword;
 
     @PrePersist
     void onCreate() {
