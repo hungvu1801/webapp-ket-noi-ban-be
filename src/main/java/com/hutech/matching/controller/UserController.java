@@ -100,6 +100,13 @@ public class UserController {
         return "redirect:/users";
     }
 
+    @PostMapping("/{id}/photos/{photoId}/primary")
+    public String setPrimaryPhoto(@PathVariable Long id, @PathVariable Long photoId, RedirectAttributes ra) {
+        userService.setPrimaryPhoto(id, photoId);
+        ra.addFlashAttribute("success", "Đã đặt ảnh #" + photoId + " làm ảnh chính");
+        return "redirect:/users/" + id;
+    }
+
     // DELETE
     @PostMapping("/delete/{id}")
     public String deleteUser(@PathVariable Long id, RedirectAttributes ra) {

@@ -108,8 +108,35 @@ class UserServiceTest {
         userService.addUser(newUser("b@test.com", LocalDate.of(2001, 2, 2)));
         assertThatThrownBy(() -> goalService.deleteGoal(goalId))
                 .isInstanceOf(BusinessException.class)
-                .hasMessageContaining("khóa ngoại");
+                .hasMessageContaining("foreign key");
         assertThat(goalRepository.existsById(goalId)).isTrue();
+    }
+
+    @Test
+    void setPrimaryPhoto_switchesFlag() {
+        AppUser u = newUser("primary@test.com", LocalDate.of(2001, 2, 2));
+        u.addPhoto(new Photo("/img/a.jpg", true));
+        u.addPhoto(new Photo("/img/b.jpg", false));
+        AppUser saved = userService.addUser(u);
+        Long secondId = saved.getPhotos().get(1).getId();
+
+        userService.setPrimaryPhoto(saved.getId(), secondId);
+
+        assertThat(photoRepository.findByUser_Id(saved.getId()))
+                .filteredOn(Photo::isPrimaryPhoto)
+                .extracting(Photo::getId)
+                .containsExactly(secondId);
+    }
+
+    @Test
+    void setPrimaryPhoto_photoOfAnotherUser_throws() {
+        AppUser owner = newUser("owner@test.com", LocalDate.of(2000, 1, 1));
+        owner.addPhoto(new Photo("/img/owner.jpg", true));
+        AppUser savedOwner = userService.addUser(owner);
+        AppUser other = userService.addUser(newUser("other@test.com", LocalDate.of(1999, 1, 1)));
+
+        assertThatThrownBy(() -> userService.setPrimaryPhoto(other.getId(), savedOwner.getPhotos().get(0).getId()))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
