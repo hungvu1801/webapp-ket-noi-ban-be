@@ -18,6 +18,16 @@ public class AppUser {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+//    @NotBlank(message = "UserName can not be blank")
+//    @Size(max = 50, message = "Exceeded 50 characters")
+//    @Column(name = "user_name", length = 50, nullable = false)
+//    private String userName;
+//
+//    @NotBlank(message = "Password can not be blank")
+//    @Size(max = 255, message = "Exceeded 255 characters")
+//    @Column(name = "user_name", length = 255, nullable = false)
+//    private String password;
+
     @NotBlank(message = "Name can not be blank")
     @Size(max = 100, message = "Exceeded 100 characters")
     @Column(name = "full_name", length = 100, nullable = false)
@@ -65,6 +75,10 @@ public class AppUser {
     @NotNull(message = "Please choose connected goal")
     private Integer goalId;
 
+//    @Transient
+//    @NotNull(message = "Please choose connected goal")
+//    private String rawPassword;
+
     @PrePersist
     void onCreate() {
         this.createdAt = LocalDateTime.now();
@@ -74,6 +88,20 @@ public class AppUser {
     @Transient
     public int getAge() {
         return birthDate == null ? 0 : Period.between(birthDate, LocalDate.now()).getYears();
+    }
+
+    /** Ảnh đang được chọn làm ảnh chính. Không lưu thêm cột. */
+    @Transient
+    public Photo getPrimaryPhoto() {
+        if (photos == null || photos.isEmpty()) {
+            return null;
+        }
+        for (Photo photo : photos) {
+            if (photo.isPrimaryPhoto()) {
+                return photo;
+            }
+        }
+        return photos.get(0);
     }
 
     public void addPhoto(Photo photo) {

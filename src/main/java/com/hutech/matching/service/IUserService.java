@@ -12,5 +12,6 @@ public interface IUserService {
     AppUser addUser(AppUser user);
     AppUser updateUser(AppUser user);
     void addPhoto(Long userId, MultipartFile file);
+    void setPrimaryPhoto(Long userId, Long photoId);
     void deleteUser(Long id);
 }

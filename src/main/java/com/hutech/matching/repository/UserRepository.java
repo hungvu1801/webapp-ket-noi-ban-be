@@ -20,4 +20,8 @@ public interface UserRepository extends JpaRepository<AppUser, Long> {
     boolean existsByEmailIgnoreCase(String email);
 
     boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
+
+//    AppUser findByUsername(String username) {
+//        return ;
+//    }
 }
