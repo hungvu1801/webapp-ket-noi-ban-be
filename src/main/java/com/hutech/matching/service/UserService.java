@@ -5,8 +5,10 @@ import com.hutech.matching.exception.ResourceNotFoundException;
 import com.hutech.matching.model.AppUser;
 import com.hutech.matching.model.Photo;
 import com.hutech.matching.model.RelationshipGoal;
+import com.hutech.matching.model.Role;
 import com.hutech.matching.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -33,6 +35,12 @@ public class UserService implements IUserService {
     @Autowired
     private PhotoStorage photoStorage;
 
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private IRoleService roleService;
+
     @Override
     public List<AppUser> getAllUsers() {
         return userRepository.findAll();
@@ -53,26 +61,42 @@ public class UserService implements IUserService {
     }
 
     @Override
+    public AppUser getByUsername(String username) {
+        return userRepository.findByUsernameIgnoreCase(username)
+                .orElseThrow(() -> new ResourceNotFoundException("Can not find User " + username));
+    }
+
+    @Override
     @Transactional
     public AppUser addUser(AppUser user) {
         checkAge(user);
+        user.setUsername(requireUsername(user.getUsername()));
         if (userRepository.existsByEmailIgnoreCase(user.getEmail())) {
             throw new BusinessException("email", "Email is existed");
         }
+        if (userRepository.existsByUsernameIgnoreCase(user.getUsername())) {
+            throw new BusinessException("username", "Username is existed");
+        }
+        applyPassword(user, user.getRawPassword(), true);
         RelationshipGoal goal = goalService.getGoalById(user.getGoalId());
-        user.setGoal(goal);                 // JPA lấy goal.id ghi vào cột khóa ngoại goal_id
-        return userRepository.save(user);   // id == null -> INSERT
+        user.setGoal(goal);
+        user.setRole(roleService.getByName(Role.USER));
+        return userRepository.save(user);
     }
 
     @Override
     @Transactional
     public AppUser updateUser(AppUser form) {
-        AppUser existing = getUserById(form.getId());   // 404 nếu id không tồn tại
+        AppUser existing = getUserById(form.getId());
         checkAge(form);
+        form.setUsername(requireUsername(form.getUsername()));
         if (userRepository.existsByEmailIgnoreCaseAndIdNot(form.getEmail(), form.getId())) {
             throw new BusinessException("email", "Email is existed");
         }
-        // Chép dữ liệu form vào entity đang được quản lý (giữ nguyên createdAt, photos)
+        if (userRepository.existsByUsernameIgnoreCaseAndIdNot(form.getUsername(), form.getId())) {
+            throw new BusinessException("username", "Username is existed");
+        }
+        existing.setUsername(form.getUsername());
         existing.setFullName(form.getFullName());
         existing.setEmail(form.getEmail());
         existing.setGender(form.getGender());
@@ -80,7 +104,8 @@ public class UserService implements IUserService {
         existing.setCity(form.getCity());
         existing.setBio(form.getBio());
         existing.setGoal(goalService.getGoalById(form.getGoalId()));
-        return userRepository.save(existing);           // id != null -> UPDATE
+        applyPassword(existing, form.getRawPassword(), false);
+        return userRepository.save(existing);
     }
 
     @Override
@@ -127,5 +152,25 @@ public class UserService implements IUserService {
         if (user.getBirthDate() != null && user.getAge() < MIN_AGE) {
             throw new BusinessException("birthDate", "User must be at least " + MIN_AGE + " or older");
         }
+    }
+
+    private String requireUsername(String username) {
+        if (username == null || username.isBlank()) {
+            throw new BusinessException("username", "Username can not be blank");
+        }
+        return username.trim();
+    }
+
+    private void applyPassword(AppUser target, String raw, boolean required) {
+        if (raw == null || raw.isBlank()) {
+            if (required) {
+                throw new BusinessException("rawPassword", "Password can not be blank");
+            }
+            return;
+        }
+        if (raw.length() < 6 || raw.length() > 72) {
+            throw new BusinessException("rawPassword", "Password must be from 6 to 72 characters");
+        }
+        target.setPassword(passwordEncoder.encode(raw));
     }
 }

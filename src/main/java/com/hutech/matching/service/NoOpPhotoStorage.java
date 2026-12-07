@@ -14,6 +14,11 @@ public class NoOpPhotoStorage implements PhotoStorage {
     }
 
     @Override
+    public String storeBytes(Long userId, byte[] content, String contentType) {
+        return "http://localhost:4566/matching-photos/users/" + userId + "/test.jpg";
+    }
+
+    @Override
     public void delete(String url) {
         // Tests do not talk to Floci.
     }

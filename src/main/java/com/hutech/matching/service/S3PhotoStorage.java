@@ -16,7 +16,6 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.Map;
 import java.util.UUID;
 
@@ -50,16 +49,32 @@ public class S3PhotoStorage implements PhotoStorage {
         if (extension == null) {
             throw new BusinessException("Photo must be a JPEG, PNG, or WebP image.");
         }
+        try {
+            return storeBytes(userId, file.getBytes(), contentType);
+        } catch (IOException ex) {
+            throw new BusinessException("Could not store photo: " + ex.getMessage());
+        }
+    }
+
+    @Override
+    public String storeBytes(Long userId, byte[] content, String contentType) {
+        String extension = contentType == null ? null : EXTENSIONS.get(contentType);
+        if (extension == null) {
+            throw new BusinessException("Photo must be a JPEG, PNG, or WebP image.");
+        }
+        if (content == null || content.length == 0) {
+            throw new BusinessException("Photo is empty.");
+        }
         ensureBucket();
         String key = "users/" + userId + "/" + UUID.randomUUID() + "." + extension;
-        try (InputStream in = file.getInputStream()) {
+        try {
             s3.putObject(PutObjectRequest.builder()
                     .bucket(bucket)
                     .key(key)
                     .contentType(contentType)
-                    .contentLength(file.getSize())
-                    .build(), RequestBody.fromInputStream(in, file.getSize()));
-        } catch (IOException | SdkClientException ex) {
+                    .contentLength((long) content.length)
+                    .build(), RequestBody.fromBytes(content));
+        } catch (SdkClientException ex) {
             throw new BusinessException("Could not store photo: " + ex.getMessage());
         }
         return publicBaseUrl + "/" + key;
