@@ -10,10 +10,10 @@
             <h1 th:text="${user.fullName}">Họ tên</h1>
             <p class="sub" th:text="${user.city}">Thành phố</p>
         </div>
-        <a class="btn btn-ghost" th:href="@{/users}">Về danh sách</a>
+        <a th:if="${backUrl != null}" class="btn btn-ghost" th:href="${backUrl}" th:text="${backLabel}">Về danh sách</a>
     </div>
     <div class="split">
-        <a class="photo hero-photo" th:href="@{/users/{id}(id=${user.id})}"
+        <a class="photo hero-photo" th:href="${profileUrl}"
            th:style="${user.primaryPhoto == null} ? null : |background-image: linear-gradient(180deg, transparent 40%, rgba(0,0,0,.72)), url(${user.primaryPhoto.url})|">
             <div>
                 <strong th:text="${user.fullName}">Tên</strong>
@@ -24,6 +24,7 @@
             <span class="chip" th:text="${user.goal != null ? user.goal.name : '(Chưa có)'}"></span>
             <dl class="kv">
                 <div><dt>ID</dt><dd th:text="${user.id}"></dd></div>
+                <div><dt>Tên đăng nhập</dt><dd th:text="${user.username}"></dd></div>
                 <div><dt>Email</dt><dd th:text="${user.email}"></dd></div>
                 <div><dt>Giới tính</dt><dd th:text="${user.gender.label}"></dd></div>
                 <div><dt>Tuổi</dt><dd th:text="${user.age}"></dd></div>
@@ -32,7 +33,11 @@
             </dl>
             <p><strong>Giới thiệu</strong></p>
             <p th:text="${user.bio}"></p>
-            <a class="btn btn-grad" th:href="@{/users/edit/{id}(id=${user.id})}">Sửa hồ sơ</a>
+            <a class="btn btn-grad" th:href="${editUrl}">Sửa hồ sơ</a>
+            <form th:if="${self}" th:action="@{/account/delete}" method="post" style="margin-top:12px"
+                  onsubmit="return confirm('Xóa tài khoản của bạn?')">
+                <button class="btn btn-sm btn-danger" type="submit">Xóa tài khoản</button>
+            </form>
         </div>
     </div>
     <div class="panel" style="margin-top:16px">
@@ -46,7 +51,7 @@
                 <td th:text="${p.primaryPhoto ? '✔' : ''}"></td>
                 <td>
                     <form th:if="${!p.primaryPhoto}" method="post"
-                          th:action="@{/users/{id}/photos/{photoId}/primary(id=${user.id},photoId=${p.id})}">
+                          th:action="@{|${primaryBase}/${p.id}/primary|}">
                         <button class="btn btn-sm btn-ghost" type="submit">Đặt làm ảnh chính</button>
                     </form>
                 </td>

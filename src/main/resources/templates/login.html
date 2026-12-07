@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head><title>Đăng nhập</title></head>
+<body>
+<section layout:fragment="content">
+    <div class="h-row">
+        <div>
+            <h1>Đăng nhập</h1>
+            <p class="sub">Dùng tên đăng nhập và mật khẩu của hồ sơ</p>
+        </div>
+    </div>
+    <div class="panel" style="max-width:480px">
+        <div th:if="${param.error}" class="flash flash-bad">Sai tên đăng nhập hoặc mật khẩu.</div>
+        <div th:if="${param.logout}" class="flash flash-ok">Đã đăng xuất.</div>
+        <div th:if="${param.registered}" class="flash flash-ok">Đã tạo tài khoản. Hãy đăng nhập.</div>
+        <form th:action="@{/login}" method="post">
+            <div class="fields" style="grid-template-columns:1fr">
+                <div>
+                    <label for="username">Tên đăng nhập</label>
+                    <input id="username" type="text" name="username" autocomplete="username" required>
+                </div>
+                <div>
+                    <label for="password">Mật khẩu</label>
+                    <input id="password" type="password" name="password" autocomplete="current-password" required>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-grad">Đăng nhập</button>
+                <a th:href="@{/register}" class="btn btn-ghost">Tạo tài khoản</a>
+            </div>
+        </form>
+    </div>
+</section>
+</body>
+</html>

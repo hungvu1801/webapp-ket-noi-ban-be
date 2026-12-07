@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org"
-      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,11 +10,18 @@
 </head>
 <body>
 <header class="topbar">
-    <a class="brand" th:href="@{/users}"><span class="flame"></span> Matching</a>
+    <a class="brand" th:href="@{/}"><span class="flame"></span> Matching</a>
     <nav class="nav">
-        <a th:href="@{/users}">Người dùng</a>
-        <a th:href="@{/goals}">Mục tiêu kết nối</a>
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/users}">Người dùng</a>
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/goals}">Mục tiêu kết nối</a>
+        <a sec:authorize="isAuthenticated()" th:href="@{/account}">Hồ sơ của tôi</a>
     </nav>
+    <div class="session" sec:authorize="isAuthenticated()">
+        <span sec:authentication="name">username</span>
+        <form th:action="@{/logout}" method="post">
+            <button class="btn btn-sm btn-ghost" type="submit">Đăng xuất</button>
+        </form>
+    </div>
 </header>
 <main class="wrap">
     <div th:if="${success}" class="flash flash-ok" th:text="${success}"></div>
