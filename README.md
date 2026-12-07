@@ -1,156 +1,161 @@
-# Demo Spring Data JPA & CRUD — Nền tảng web kết nối người dùng dựa trên mức độ tương hợp
+# Demo Spring Data JPA, CRUD và Spring Security — Nền tảng web kết nối người dùng
 
-Môn: Lập trình J2EE · Chuyên đề: **Spring Data JPA và xây dựng CRUD** (Giáo trình Bài 5).
-Thay ví dụ Book – Category bằng các bảng của đồ án: **RelationshipGoal – AppUser – Photo**.
+Môn: Lập trình J2EE. Đồ án dùng các bảng **Role – RelationshipGoal – AppUser – Photo**, trang Thymeleaf, và đăng nhập bằng Spring Security.
 
-## 1. Môi trường & phiên bản
+## 1. Môi trường cần cài
 
-| Thành phần | Phiên bản |
+| Thành phần | Phiên bản / ghi chú |
 |---|---|
-| JDK | 21 |
-| Spring Boot | 3.5.7 (spring-boot-starter-parent) |
-| Spring Data JPA / Hibernate | theo Spring Boot 3.5.7 (Hibernate 6.6.x) |
-| MySQL | 8.4 chạy bằng Docker (`docker-compose.yml`) — driver `com.mysql:mysql-connector-j` |
-| Docker | Docker Desktop (có sẵn Docker Compose v2) |
-| Thymeleaf + thymeleaf-layout-dialect | theo Spring Boot 3.5.7 |
-| Validation | spring-boot-starter-validation (Jakarta Validation) |
-| Test | JUnit 5 + H2 (chỉ dùng khi chạy test) |
-| IDE | IntelliJ IDEA |
-| Quản lý CSDL | DBeaver (Community) |
+| JDK | 21 (hoặc mới hơn). Kiểm tra: `java -version` |
+| Maven | 3.9+ nếu chạy bằng dòng lệnh. IntelliJ IDEA có sẵn Maven |
+| Docker Desktop | Đang ở trạng thái *Engine running*. Cần Docker Compose v2 (`docker compose version`) |
+| Spring Boot | 3.5.7 |
+| MySQL | 8.4, chạy trong Docker, cổng `3306` |
+| Kho ảnh | Floci (S3 tương thích) trong Docker, cổng `4566`, bucket `matching-photos` |
+| Trình duyệt | http://localhost:8080 |
 
-> Nếu project môn học dùng bản Spring Boot 3.x khác, chỉ cần đổi số `<version>` trong `pom.xml`.
+Không cần cài MySQL trên máy. Không cần tài khoản AWS: ảnh tải lên đi vào Floci trên máy local.
 
-## 2. Mô hình dữ liệu (ERD)
+## 2. Chạy lần đầu
 
-```
-relationship_goals (1) ───< (N) users (1) ───< (N) photos
-  id PK                         id PK                 id PK
-  name UNIQUE                   full_name             url
-  description                   email UNIQUE          is_primary
-                                gender                user_id FK -> users.id (NOT NULL)
-                                birth_date
-                                city, bio, created_at
-                                goal_id FK -> relationship_goals.id
-```
+Làm đúng thứ tự này. Ứng dụng chỉ kết nối được khi MySQL đã in dòng `ready for connections`.
 
-- `@ManyToOne` + `@JoinColumn(name="goal_id")` ở `AppUser` → cột khóa ngoại `users.goal_id`.
-- `@OneToMany(mappedBy="user", cascade=ALL, orphanRemoval=true)` ở `AppUser` → xóa user thì xóa luôn ảnh.
-- `@OneToMany(mappedBy="goal")` ở `RelationshipGoal` (không cascade) → **không** cho xóa mục tiêu đang được dùng.
+### Bước 1. Bật Docker và tạo database
 
-## 3. Cấu trúc mã nguồn
-
-```
-docker-compose.yml              MySQL 8.4 (root, mật khẩu rỗng, cổng 3306, database matching_db)
-src/main/java/com/hutech/matching
-├── model/        RelationshipGoal, AppUser, Photo, Gender      (Entity)
-├── repository/   RelationshipGoalRepository, UserRepository, PhotoRepository (JpaRepository)
-├── service/      IGoalService/GoalService, IUserService/UserService (nghiệp vụ)
-├── controller/   HomeController, UserController, GoalController
-├── exception/    ResourceNotFoundException, BusinessException, GlobalExceptionHandler
-└── config/       DataSeeder (dữ liệu mẫu)
-src/main/resources/templates   layout.html, users/*, goals/list.html, error.html
-sql/kiem_tra_du_lieu.sql        truy vấn kiểm tra DB trước/sau CRUD
-```
-
-## 4. Cách chạy
-
-### 4.1. Khởi động MySQL bằng Docker Compose
-
-Mở **Docker Desktop**, sau đó mở terminal tại thư mục gốc project (cùng cấp `docker-compose.yml`):
+Mở Docker Desktop, rồi mở terminal tại thư mục gốc project (cùng cấp `docker-compose.yml`):
 
 ```bash
-docker compose up -d            # tải image mysql:8.4 (lần đầu) và chạy container matching-mysql
-docker compose logs -f mysql    # chờ dòng "ready for connections ... port: 3306" rồi Ctrl+C
+docker compose up -d
+docker compose logs -f mysql
 ```
 
-Thông tin kết nối:
+Đợi dòng `ready for connections ... port: 3306`, rồi nhấn Ctrl+C. Lệnh `up -d` cũng chạy Floci và tạo bucket `matching-photos`. Kiểm tra:
+
+```bash
+docker compose ps
+```
+
+`mysql` phải là `Up`, `floci` phải là `Up` và `healthy`. Container `s3-init` chạy một lần rồi thoát là bình thường.
+
+### Bước 2. Chạy ứng dụng
+
+Trong IntelliJ IDEA: *Trust Project*, đợi Maven tải thư viện, rồi chạy `MatchingDemoApplication.main()`.
+
+Hoặc trong terminal tại thư mục gốc:
+
+```bash
+mvn spring-boot:run
+```
+
+Đợi log `Started MatchingDemoApplication`. Hibernate tự tạo hoặc cập nhật bảng (`ddl-auto=update`). Không cần chạy file SQL để tạo schema.
+
+### Bước 3. Đăng nhập
+
+Mở http://localhost:8080. Trang chủ chuyển tới form đăng nhập.
+
+Lần chạy đầu, khi bảng `relationship_goals` còn trống, `DataSeeder` tạo 2 role, 4 mục tiêu và 6 tài khoản. Mật khẩu trong database là chuỗi BCrypt, không phải chữ trên form.
+
+| Tên đăng nhập | Mật khẩu gõ trên form | Sau khi đăng nhập |
+|---|---|---|
+| `admin` | `admin123` | Danh sách mọi hồ sơ (`/users`) và trang mục tiêu (`/goals`) |
+| `minhanh` | `user123` | Chỉ hồ sơ Nguyễn Minh Anh |
+| `quocbao` | `user123` | Chỉ hồ sơ Trần Quốc Bảo |
+| `thuha` | `user123` | Chỉ hồ sơ Lê Thu Hà |
+| `duclong` | `user123` | Chỉ hồ sơ Phạm Đức Long |
+| `ngoctram` | `user123` | Chỉ hồ sơ Võ Ngọc Trâm |
+
+Tên đăng nhập không phân biệt hoa thường. **Tạo tài khoản** trên trang đăng nhập luôn tạo role `USER`. Không ai tự đăng ký thành admin.
+
+Lần chạy đầu, seeder cũng tải `profile1.jpg` … `profile5.jpg` trong `src/main/resources/profileImage` lên Floci và ghi URL đó vào bảng `photos` (mỗi người một ảnh chính: Minh Anh, Quốc Bảo, Thu Hà, Đức Long, Ngọc Trâm). Admin không có ảnh mẫu. Ảnh thêm sau này từ form vẫn là JPEG, PNG hoặc WebP, tối đa 5 MB.
+
+### Bước 4. Chạy test
+
+Test dùng H2 trong bộ nhớ, không cần Docker:
+
+```bash
+mvn test
+```
+
+## 3. Ai làm được gì
+
+**USER** (tài khoản mẫu và tài khoản vừa đăng ký):
+
+- Xem và sửa hồ sơ của chính mình tại `/account`
+- Thêm ảnh, bấm **Đặt làm ảnh chính**, xóa tài khoản của mình
+- Mở `/users` hoặc `/goals` thì nhận trang 403
+
+**ADMIN** (`admin`):
+
+- Xem, tìm, thêm, sửa, xóa mọi hồ sơ
+- Đổi ảnh chính của người khác
+- Thêm và xóa mục tiêu kết nối. Mục tiêu đang có người dùng thì không xóa được
+
+Nút **Đăng xuất** ở góc trên. Để trống ô mật khẩu khi sửa hồ sơ thì mật khẩu cũ được giữ.
+
+## 4. Kết nối và dữ liệu
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Host / Port | `localhost` / `3306` |
-| User / Password | `root` / *(để trống)* |
-| Database | `matching_db` (tạo sẵn bởi biến `MYSQL_DATABASE`) |
-| Charset | `utf8mb4` / `utf8mb4_unicode_ci` |
-| Dữ liệu lưu ở | volume `mysql_data` (không mất khi tắt container) |
+| Ứng dụng | http://localhost:8080 |
+| MySQL | `localhost:3306`, user `root`, mật khẩu trống, database `matching_db` |
+| Ảnh (Floci) | http://localhost:4566 , bucket `matching-photos`, key `test` / `test` |
+| Dữ liệu MySQL | volume `mysql_data` — còn sau `docker compose stop` và `docker compose down` |
+| Seeder | Chỉ chạy khi `relationship_goals` đang rỗng |
 
-Các lệnh thường dùng:
+DBeaver: Database → New Database Connection → MySQL. Host `localhost`, port `3306`, database `matching_db`, user `root`, password để trống. Nếu báo *Public Key Retrieval is not allowed*, tab Driver properties đặt `allowPublicKeyRetrieval = true`. File kiểm tra: `sql/kiem_tra_du_lieu.sql`.
 
-```bash
-docker compose ps                              # xem trạng thái container
-docker exec -it matching-mysql mysql -uroot    # vào MySQL bằng dòng lệnh
-docker compose stop                            # tạm dừng (giữ container + dữ liệu)
-docker compose down                            # xóa container, GIỮ dữ liệu trong volume
-docker compose down -v                         # xóa container + XÓA SẠCH dữ liệu (dùng để reset demo)
-```
-
-> Nếu báo lỗi cổng 3306 đã bị chiếm: tắt MySQL khác đang chạy trên máy (Laragon/XAMPP/MySQL Service),
-> hoặc đổi `ports: ["3307:3306"]` trong `docker-compose.yml` và sửa URL trong `application.properties` thành `localhost:3307`.
-
-### 4.2. Chạy ứng dụng
-
-1. Mở thư mục project bằng IntelliJ IDEA → *Trust Project* → chờ Maven tải thư viện.
-2. Cấu hình kết nối đã khớp với Docker trong `src/main/resources/application.properties` (không cần sửa):
-   ```properties
-   spring.datasource.url=jdbc:mysql://localhost:3306/matching_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true&characterEncoding=UTF-8
-   spring.datasource.username=root
-   spring.datasource.password=
-   ```
-3. Chạy `MatchingDemoApplication.main()` (hoặc `mvn spring-boot:run`).
-4. Mở http://localhost:8080 → tự chuyển tới `/users`. Lần chạy đầu `DataSeeder` tạo 4 mục tiêu, 5 người dùng, 7 ảnh.
-
-Chạy test (không cần MySQL, dùng H2): `mvn test`
-
-### 4.3. Kết nối DBeaver
-
-1. Database → **New Database Connection** → MySQL.
-2. Host `localhost`, Port `3306`, Database `matching_db`, User `root`, Password để trống → **Test Connection**
-   (lần đầu DBeaver hỏi tải driver → chọn **Download**).
-3. Nếu báo *Public Key Retrieval is not allowed*: tab **Driver properties** đặt `allowPublicKeyRetrieval = true`.
-4. Mở `sql/kiem_tra_du_lieu.sql` bằng SQL Editor (Ctrl+Enter chạy 1 câu, Alt+X chạy cả file).
-   Xem ERD: chuột phải `matching_db` → **View Diagram**.
-
-### 4.4. Reset dữ liệu về ban đầu (trước mỗi lần demo)
+Reset về dữ liệu mẫu (xóa hết hồ sơ đã thêm):
 
 ```bash
 docker compose down -v
 docker compose up -d
 ```
-Chờ MySQL sẵn sàng rồi chạy lại ứng dụng → `DataSeeder` tạo lại dữ liệu mẫu.
 
-## 5. Kịch bản demo (3 phút)
+Đợi MySQL `ready for connections`, rồi chạy lại ứng dụng. Cần reset nếu đăng nhập báo sai mật khẩu sau khi đổi schema, hoặc bảng `users` cũ không có `username` / `password` / `role_id`.
 
-| # | Thao tác | Kết quả mong đợi | Kiểm tra DB (sql/kiem_tra_du_lieu.sql) |
-|---|---|---|---|
-| 1 | Mở `/users` | Danh sách 5 người dùng | Query 2: 5 dòng |
-| 2 | Tìm "anh" | Chỉ còn người có tên chứa "anh" (query method) | Xem SQL `like` ở Console |
-| 3 | **Thêm** người dùng hợp lệ (ngày sinh 2000-01-01, chọn mục tiêu) | Thông báo xanh, có dòng mới | Query 2: thêm 1 dòng, `goal_id` đúng |
-| 4 | **Lỗi**: thêm với ngày sinh < 18 tuổi / email trùng / bỏ trống | Form báo lỗi đỏ, không lưu | Query 2: số dòng không đổi |
-| 5 | **Sửa** thành phố / mục tiêu | Danh sách cập nhật | Query 5: dữ liệu đổi |
-| 6 | **Xóa** người dùng có ảnh | Biến mất khỏi danh sách | Query 3: ảnh của user cũng bị xóa (cascade) |
-| 7 | **Lỗi**: vào `/goals`, xóa "Mối quan hệ nghiêm túc" | Thông báo đỏ: đang có N người dùng tham chiếu (khóa ngoại) | Query 4: mục tiêu vẫn còn |
-| 8 | **Lỗi**: mở `/users/9999` hoặc `/users/edit/9999` | Trang lỗi 404 "Không tìm thấy người dùng có id = 9999" | — |
+Đổi cổng khi bị chiếm:
 
-## 6. Endpoint
+- MySQL `3306`: tắt MySQL của Laragon, XAMPP hoặc Windows Service, hoặc sửa `ports` trong `docker-compose.yml` thành `"3307:3306"` và sửa URL trong `src/main/resources/application.properties` thành `localhost:3307`.
+- Floci `4566`: tắt chương trình đang giữ cổng đó, hoặc đổi cả `ports` của service `floci` và `app.s3.endpoint` / `app.s3.public-base-url`.
+- Ứng dụng `8080`: tắt bản đang chạy, hoặc thêm `--server.port=8081` khi chạy.
 
-| Method | URL | Chức năng |
-|---|---|---|
-| GET | `/users?keyword=` | Danh sách + tìm kiếm |
-| GET | `/users/{id}` | Chi tiết (kèm ảnh) |
-| GET/POST | `/users/add` | Thêm |
-| GET | `/users/edit/{id}` · POST `/users/edit` | Sửa |
-| POST | `/users/delete/{id}` | Xóa |
-| GET | `/goals` · POST `/goals/add` · POST `/goals/delete/{id}` | Quản lý mục tiêu |
+## 5. Mô hình dữ liệu
+
+```
+roles (1) ───< (N) users (N) >─── (1) relationship_goals
+  id PK              id PK
+  name UNIQUE        username UNIQUE
+                     password          (BCrypt)
+                     role_id FK -> roles.id
+                     goal_id FK -> relationship_goals.id
+users (1) ───< (N) photos
+                     user_id FK -> users.id
+                     url, is_primary
+```
+
+- Xóa user thì xóa luôn dòng ảnh (`cascade` + `orphanRemoval`). File trong Floci không bị xóa theo.
+- Không xóa được mục tiêu hoặc role khi còn user tham chiếu.
+
+## 6. Việc nên thử sau khi chạy được
+
+1. Đăng nhập `minhanh` / `user123` → chỉ thấy hồ sơ của Minh Anh. Mở http://localhost:8080/users → trang 403.
+2. Đăng xuất, đăng nhập `admin` / `admin123` → danh sách hồ sơ. Tìm `anh` → còn người có tên chứa "anh".
+3. Thêm người dùng đủ 18 tuổi, có username, mật khẩu và mục tiêu → có dòng mới. Ngày sinh dưới 18 tuổi, email trùng hoặc để trống → form báo lỗi, không lưu.
+4. Sửa thành phố của một hồ sơ → danh sách đổi theo.
+5. Xóa một user có ảnh → user và các dòng trong `photos` biến mất.
+6. Vào `/goals`, xóa "Mối quan hệ nghiêm túc" → thông báo đang có người tham chiếu, mục tiêu vẫn còn.
+7. Mở `/users/9999` → trang 404.
 
 ## 7. Lỗi thường gặp
 
-| Lỗi | Nguyên nhân | Cách xử lý |
-|---|---|---|
-| `Communications link failure` | Container MySQL chưa chạy hoặc chưa sẵn sàng | `docker compose up -d`, chờ log "ready for connections" rồi chạy lại ứng dụng |
-| `Bind for 0.0.0.0:3306 failed: port is already allocated` | Máy đã có MySQL khác chiếm cổng 3306 | Tắt MySQL cũ hoặc đổi cổng thành `3307:3306` |
-| `Cannot connect to the Docker daemon` | Docker Desktop chưa mở | Mở Docker Desktop, chờ trạng thái *Engine running* |
-| `Access denied for user 'root'` | Volume cũ được tạo với mật khẩu khác | `docker compose down -v` rồi `docker compose up -d` |
-| `TransactionSystemException` / `ConstraintViolationException` khi lưu | Hibernate validate lại Entity lúc flush (trường `@Transient` có `@NotNull`) | Đã cấu hình `spring.jpa.properties.jakarta.persistence.validation.mode=none` |
-| `LazyInitializationException` | Truy cập quan hệ LAZY ngoài transaction | Truy cập trong Service `@Transactional` hoặc dùng fetch join |
-| Vòng lặp vô hạn khi trả JSON | `@OneToMany` ↔ `@ManyToOne` tham chiếu nhau | Dùng DTO hoặc `@JsonIgnore` |
-| `Cannot delete or update a parent row (1451)` | Xóa bản ghi cha đang được khóa ngoại tham chiếu | Kiểm tra ở Service trước khi xóa |
-| `NoSuchElementException` khi `findById().get()` | Bản ghi không tồn tại | Dùng `orElseThrow` với exception riêng |
+| Hiện tượng | Cách xử lý |
+|---|---|
+| `Cannot connect to the Docker daemon` | Mở Docker Desktop và đợi *Engine running* |
+| `Communications link failure` | MySQL chưa sẵn sàng. `docker compose up -d`, đợi `ready for connections`, chạy lại ứng dụng |
+| `Bind for 0.0.0.0:3306 failed: port is already allocated` | Tắt MySQL khác hoặc đổi cổng như mục 4 |
+| `Web server failed to start. Port 8080 was already in use` | Tắt tiến trình đang chiếm 8080, hoặc chạy cổng khác |
+| `Access denied for user 'root'` | Volume MySQL cũ dùng mật khẩu khác. `docker compose down -v` rồi `docker compose up -d` |
+| Đăng nhập báo sai mật khẩu với `admin` / `admin123` | Database không phải bản seeder vừa tạo. Reset theo mục 4, rồi chạy lại ứng dụng |
+| Trang 403 khi mở `/users` | Đang đăng nhập bằng USER. Dùng `admin` / `admin123` |
+| Tải ảnh báo không tới được kho ảnh | `docker compose ps` phải thấy `floci` healthy. Ảnh phải là JPEG, PNG hoặc WebP, không quá 5 MB |
+| `Could not reach photo storage` lúc khởi động hoặc lúc bấm lưu ảnh | Floci chưa chạy, hoặc `app.s3.endpoint` không khớp cổng |
