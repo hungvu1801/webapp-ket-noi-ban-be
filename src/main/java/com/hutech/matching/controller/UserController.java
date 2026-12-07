@@ -36,6 +36,12 @@ public class UserController {
     @GetMapping("/{id}")
     public String detail(@PathVariable Long id, Model model) {
         model.addAttribute("user", userService.getUserById(id));
+        model.addAttribute("backUrl", "/users");
+        model.addAttribute("backLabel", "Về danh sách");
+        model.addAttribute("editUrl", "/users/edit/" + id);
+        model.addAttribute("profileUrl", "/users/" + id);
+        model.addAttribute("primaryBase", "/users/" + id + "/photos");
+        model.addAttribute("self", false);
         return "users/detail";
     }
 
@@ -75,8 +81,9 @@ public class UserController {
         if (user.getGoal() != null) {
             user.setGoalId(user.getGoal().getId());   // để dropdown chọn sẵn giá trị
         }
+        user.setRawPassword(null);
         model.addAttribute("user", user);
-        loadFormData(model);
+        prepareEditor(model, "Sửa người dùng #" + id);
         return "users/edit";
     }
 
@@ -86,7 +93,7 @@ public class UserController {
                              @RequestParam(value = "photo", required = false) MultipartFile photo,
                              Model model, RedirectAttributes ra) {
         if (bindingResult.hasErrors()) {
-            loadFormData(model);
+            prepareEditor(model, "Sửa người dùng #" + user.getId());
             return "users/edit";
         }
         try {
@@ -94,7 +101,7 @@ public class UserController {
             attachPhoto(user.getId(), photo, ra, "Đã cập nhật người dùng #" + user.getId());
         } catch (BusinessException ex) {
             rejectOnForm(bindingResult, ex);
-            loadFormData(model);
+            prepareEditor(model, "Sửa người dùng #" + user.getId());
             return "users/edit";
         }
         return "redirect:/users";
@@ -118,6 +125,15 @@ public class UserController {
     private void loadFormData(Model model) {
         model.addAttribute("goals", goalService.getAll());
         model.addAttribute("genders", Gender.values());
+        model.addAttribute("editing", false);
+    }
+
+    private void prepareEditor(Model model, String pageTitle) {
+        loadFormData(model);
+        model.addAttribute("editing", true);
+        model.addAttribute("formAction", "/users/edit");
+        model.addAttribute("backUrl", "/users");
+        model.addAttribute("pageTitle", pageTitle);
     }
 
     private void attachPhoto(Long userId, MultipartFile photo, RedirectAttributes ra, String success) {
