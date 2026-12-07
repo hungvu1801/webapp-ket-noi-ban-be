@@ -18,15 +18,18 @@ public class AppUser {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-//    @NotBlank(message = "UserName can not be blank")
-//    @Size(max = 50, message = "Exceeded 50 characters")
-//    @Column(name = "user_name", length = 50, nullable = false)
-//    private String userName;
-//
-//    @NotBlank(message = "Password can not be blank")
-//    @Size(max = 255, message = "Exceeded 255 characters")
-//    @Column(name = "user_name", length = 255, nullable = false)
-//    private String password;
+    @NotBlank(message = "Username can not be blank")
+    @Size(min = 3, max = 30, message = "Username must be from 3 to 30 characters")
+    @Pattern(regexp = "^[A-Za-z0-9._-]+$", message = "Username can only use letters, digits, dot, _ and -")
+    @Column(name = "username", length = 30, nullable = false, unique = true)
+    private String username;
+
+    @Column(name = "password", length = 255, nullable = false)
+    private String password;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "role_id", nullable = false)
+    private Role role;
 
     @NotBlank(message = "Name can not be blank")
     @Size(max = 100, message = "Exceeded 100 characters")
@@ -75,9 +78,9 @@ public class AppUser {
     @NotNull(message = "Please choose connected goal")
     private Integer goalId;
 
-//    @Transient
-//    @NotNull(message = "Please choose connected goal")
-//    private String rawPassword;
+    /** Plain password from the form. Stored value is the BCrypt hash in password. */
+    @Transient
+    private String rawPassword;
 
     @PrePersist
     void onCreate() {
@@ -111,6 +114,14 @@ public class AppUser {
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+    public String getUsername() { return username; }
+    public void setUsername(String username) { this.username = username; }
+    public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
+    public Role getRole() { return role; }
+    public void setRole(Role role) { this.role = role; }
+    public String getRawPassword() { return rawPassword; }
+    public void setRawPassword(String rawPassword) { this.rawPassword = rawPassword; }
     public String getFullName() { return fullName; }
     public void setFullName(String fullName) { this.fullName = fullName; }
     public String getEmail() { return email; }
