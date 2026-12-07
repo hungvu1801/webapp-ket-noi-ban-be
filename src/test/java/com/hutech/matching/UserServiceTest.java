@@ -6,10 +6,13 @@ import com.hutech.matching.model.AppUser;
 import com.hutech.matching.model.Gender;
 import com.hutech.matching.model.Photo;
 import com.hutech.matching.model.RelationshipGoal;
+import com.hutech.matching.model.Role;
 import com.hutech.matching.repository.PhotoRepository;
 import com.hutech.matching.repository.RelationshipGoalRepository;
+import com.hutech.matching.repository.RoleRepository;
 import com.hutech.matching.repository.UserRepository;
 import com.hutech.matching.service.IGoalService;
+import com.hutech.matching.service.IRoleService;
 import com.hutech.matching.service.IUserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,22 +30,29 @@ class UserServiceTest {
 
     @Autowired IUserService userService;
     @Autowired IGoalService goalService;
+    @Autowired IRoleService roleService;
     @Autowired UserRepository userRepository;
     @Autowired PhotoRepository photoRepository;
     @Autowired RelationshipGoalRepository goalRepository;
+    @Autowired RoleRepository roleRepository;
 
     Integer goalId;
+    Integer userRoleId;
 
     @BeforeEach
     void setUp() {
         photoRepository.deleteAll();
         userRepository.deleteAll();
+        roleRepository.deleteAll();
         goalRepository.deleteAll();
+        userRoleId = roleRepository.save(new Role(Role.USER)).getId();
         goalId = goalRepository.save(new RelationshipGoal("Kết bạn mới", "test")).getId();
     }
 
     private AppUser newUser(String email, LocalDate birth) {
         AppUser u = new AppUser();
+        u.setUsername(email.substring(0, email.indexOf('@')));
+        u.setRawPassword("secret1");
         u.setFullName("Nguyễn Văn Test");
         u.setEmail(email);
         u.setGender(Gender.MALE);
@@ -56,7 +66,10 @@ class UserServiceTest {
         // CREATE
         AppUser saved = userService.addUser(newUser("a@test.com", LocalDate.of(2000, 1, 1)));
         assertThat(saved.getId()).isNotNull();
-        assertThat(saved.getGoal().getId()).isEqualTo(goalId);          // khóa ngoại goal_id đã được gán
+        assertThat(saved.getGoal().getId()).isEqualTo(goalId);
+        assertThat(saved.getRole().getName()).isEqualTo(Role.USER);
+        assertThat(saved.getPassword()).isNotEqualTo("secret1");
+        String passwordHash = saved.getPassword();
 
         // READ + query method
         assertThat(userService.getUserById(saved.getId()).getEmail()).isEqualTo("a@test.com");
@@ -66,8 +79,11 @@ class UserServiceTest {
         AppUser form = newUser("a@test.com", LocalDate.of(2000, 1, 1));
         form.setId(saved.getId());
         form.setCity("TP.HCM");
+        form.setRawPassword(null);
         userService.updateUser(form);
-        assertThat(userService.getUserById(saved.getId()).getCity()).isEqualTo("TP.HCM");
+        AppUser updated = userService.getUserById(saved.getId());
+        assertThat(updated.getCity()).isEqualTo("TP.HCM");
+        assertThat(updated.getPassword()).isEqualTo(passwordHash);
 
         // DELETE
         userService.deleteUser(saved.getId());
@@ -115,8 +131,8 @@ class UserServiceTest {
     @Test
     void setPrimaryPhoto_switchesFlag() {
         AppUser u = newUser("primary@test.com", LocalDate.of(2001, 2, 2));
-        u.addPhoto(new Photo("/img/a.jpg", true));
-        u.addPhoto(new Photo("/img/b.jpg", false));
+        u.addPhoto(new Photo("/profileImage/a.jpg", true));
+        u.addPhoto(new Photo("/profileImage/b.jpg", false));
         AppUser saved = userService.addUser(u);
         Long secondId = saved.getPhotos().get(1).getId();
 
@@ -131,7 +147,7 @@ class UserServiceTest {
     @Test
     void setPrimaryPhoto_photoOfAnotherUser_throws() {
         AppUser owner = newUser("owner@test.com", LocalDate.of(2000, 1, 1));
-        owner.addPhoto(new Photo("/img/owner.jpg", true));
+        owner.addPhoto(new Photo("/profileImage/owner.jpg", true));
         AppUser savedOwner = userService.addUser(owner);
         AppUser other = userService.addUser(newUser("other@test.com", LocalDate.of(1999, 1, 1)));
 
@@ -140,9 +156,27 @@ class UserServiceTest {
     }
 
     @Test
+    void addUser_duplicateUsername_isRejected() {
+        userService.addUser(newUser("one@test.com", LocalDate.of(1999, 5, 5)));
+        AppUser second = newUser("two@test.com", LocalDate.of(1998, 5, 5));
+        second.setUsername("ONE");
+        assertThatThrownBy(() -> userService.addUser(second))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void deleteRole_inUse_isRejected() {
+        userService.addUser(newUser("role@test.com", LocalDate.of(2001, 2, 2)));
+        assertThatThrownBy(() -> roleService.deleteRole(userRoleId))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("foreign key");
+        assertThat(roleRepository.existsById(userRoleId)).isTrue();
+    }
+
+    @Test
     void deleteUser_cascadesPhotos() {
         AppUser u = newUser("c@test.com", LocalDate.of(2001, 2, 2));
-        u.addPhoto(new Photo("/img/c-1.jpg", true));
+        u.addPhoto(new Photo("/profileImage/c-1.jpg", true));
         AppUser saved = userService.addUser(u);
         assertThat(photoRepository.findByUser_Id(saved.getId())).hasSize(1);
 

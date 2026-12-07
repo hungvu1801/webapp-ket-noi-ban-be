@@ -7,13 +7,13 @@
 <section layout:fragment="content">
     <div class="h-row">
         <div>
-            <h1>Sửa người dùng #<span th:text="${user.id}"></span></h1>
+            <h1 th:text="${pageTitle}">Sửa hồ sơ</h1>
             <p class="sub">Cập nhật hồ sơ</p>
         </div>
-        <a class="btn btn-ghost" th:href="@{/users}">Về danh sách</a>
+        <a class="btn btn-ghost" th:href="${backUrl}">Quay lại</a>
     </div>
     <div class="panel">
-        <form th:action="@{/users/edit}" th:object="${user}" method="post" enctype="multipart/form-data" novalidate>
+        <form th:action="@{${formAction}}" th:object="${user}" method="post" enctype="multipart/form-data" novalidate>
             <input type="hidden" th:field="*{id}"/>
             <div th:replace="~{users/_form :: fields}"></div>
             <div class="form-actions">

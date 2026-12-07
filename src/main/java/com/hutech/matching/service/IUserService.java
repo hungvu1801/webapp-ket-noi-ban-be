@@ -9,6 +9,7 @@ public interface IUserService {
     List<AppUser> getAllUsers();
     List<AppUser> searchUsers(String keyword);
     AppUser getUserById(Long id);
+    AppUser getByUsername(String username);
     AppUser addUser(AppUser user);
     AppUser updateUser(AppUser user);
     void addPhoto(Long userId, MultipartFile file);

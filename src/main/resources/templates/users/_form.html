@@ -8,6 +8,19 @@
     </div>
     <div class="fields">
         <div>
+            <label for="username">Tên đăng nhập</label>
+            <input id="username" type="text" th:field="*{username}"
+                   th:classappend="${#fields.hasErrors('username')} ? ' is-invalid'" placeholder="VD: minhanh">
+            <div class="invalid" th:errors="*{username}"></div>
+        </div>
+        <div>
+            <label for="rawPassword">Mật khẩu</label>
+            <input id="rawPassword" type="password" th:field="*{rawPassword}" autocomplete="new-password"
+                   th:classappend="${#fields.hasErrors('rawPassword')} ? ' is-invalid'"
+                   th:placeholder="${editing} ? 'Để trống nếu không đổi' : 'Ít nhất 6 ký tự'">
+            <div class="invalid" th:errors="*{rawPassword}"></div>
+        </div>
+        <div>
             <label for="fullName">Họ tên</label>
             <input id="fullName" type="text" th:field="*{fullName}"
                    th:classappend="${#fields.hasErrors('fullName')} ? ' is-invalid'" placeholder="VD: Nguyễn Văn A">
