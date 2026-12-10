@@ -6,6 +6,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title layout:title-pattern="$CONTENT_TITLE | Matching">Matching</title>
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
     <link rel="stylesheet" th:href="@{/css/theme.css}">
 </head>
 <body>
@@ -14,6 +16,7 @@
     <nav class="nav">
         <a sec:authorize="hasRole('ADMIN')" th:href="@{/users}">Người dùng</a>
         <a sec:authorize="hasRole('ADMIN')" th:href="@{/goals}">Mục tiêu kết nối</a>
+        <a sec:authorize="isAuthenticated()" th:href="@{/chat}">Tin nhắn</a>
         <a sec:authorize="isAuthenticated()" th:href="@{/matching}">Matching</a>
         <a sec:authorize="isAuthenticated()" th:href="@{/account}">Hồ sơ của tôi</a>
     </nav>

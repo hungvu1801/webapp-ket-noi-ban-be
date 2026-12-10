@@ -88,7 +88,7 @@ public class AccountController {
     @PostMapping("/photos/{photoId}/primary")
     public String setPrimary(Authentication authentication, @PathVariable Long photoId, RedirectAttributes ra) {
         userService.setPrimaryPhoto(current(authentication).getId(), photoId);
-        ra.addFlashAttribute("success", "Đã đặt ảnh #" + photoId + " làm ảnh chính");
+        ra.addFlashAttribute("success", "Đã đặt làm ảnh chính");
         return "redirect:/account";
     }
 

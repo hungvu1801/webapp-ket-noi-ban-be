@@ -44,6 +44,9 @@ public class UserService implements IUserService {
     @Autowired
     private MatchingService matchingService;
 
+    @Autowired
+    private ChatService chatService;
+
     @Override
     public List<AppUser> getAllUsers() {
         return userRepository.findAll();
@@ -153,6 +156,7 @@ public class UserService implements IUserService {
             throw new ResourceNotFoundException("Can not delete: user id = " + id + " not existed");
         }
         matchingService.removeUser(id);
+        chatService.removeUser(id);
         userRepository.deleteById(id);      // cascade + orphanRemoval: xóa luôn photos
         userRepository.flush();
         matchingService.recalculateAll();

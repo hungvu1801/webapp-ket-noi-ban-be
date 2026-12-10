@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head><title>Tin nhắn</title></head>
+<body>
+<section layout:fragment="content">
+    <div class="h-row">
+        <div>
+            <h1>Tin nhắn</h1>
+            <p class="sub">Những người bạn đã nhắn</p>
+        </div>
+    </div>
+    <div th:if="${#lists.isEmpty(threads)}" class="empty">Chưa có tin nhắn. Hãy mở Matching và bấm Nhắn tin.</div>
+    <ul class="chat-inbox" th:unless="${#lists.isEmpty(threads)}">
+        <li th:each="thread : ${threads}">
+            <a class="chat-row" th:href="@{/chat/{id}(id=${thread.userId})}">
+                <span class="chat-avatar"
+                      th:style="${thread.photoUrl == null} ? null : |background-image: url('${thread.photoUrl}')|"></span>
+                <span class="chat-row-text">
+                    <strong th:text="${thread.name}">Tên</strong>
+                    <span th:text="${thread.lastBody}">Tin cuối</span>
+                </span>
+                <time th:text="${thread.sentAt}">00:00</time>
+            </a>
+        </li>
+    </ul>
+</section>
+</body>
+</html>

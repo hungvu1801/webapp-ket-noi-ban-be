@@ -127,7 +127,8 @@ public class MatchingService {
         boolean focusIsFirst = focusUserId.equals(match.getUser1().getId());
         AppUser other = focusIsFirst ? match.getUser2() : match.getUser1();
         Photo photo = other.getPrimaryPhoto();
-        return new SwipeCard(label(other), other.getAge(), other.getBio(), photo == null ? null : photo.getUrl());
+        return new SwipeCard(other.getId(), label(other), other.getAge(), other.getBio(),
+                photo == null ? null : photo.getUrl());
     }
 
     private static String label(AppUser user) {

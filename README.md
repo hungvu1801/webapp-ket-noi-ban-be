@@ -84,6 +84,7 @@ mvn test
 - Thêm ảnh, bấm **Đặt làm ảnh chính**, xóa tài khoản của mình
 - Mở `/users` hoặc `/goals` thì nhận trang 403
 - Mở **Matching** cạnh Hồ sơ của tôi để lật từng người tương hợp: ảnh, tên, tuổi và giới thiệu
+- Bấm **Nhắn tin** trên thẻ, hoặc mở **Tin nhắn**, để chat với người đã được ghép
 
 **ADMIN** (`admin`):
 
@@ -105,6 +106,14 @@ Phần trăm là trung bình ba độ cosine:
 Ứng dụng tính ba phép này trong Java khi tạo, sửa hoặc xóa hồ sơ, và khi bảng còn trống lúc khởi động. Không cần cài Python. File `python/benchmark_matching.py` là bản gốc dùng sklearn, spaCy `en_core_web_md` và `all-MiniLM-L6-v2` nếu muốn đối chiếu; hai model đó là tiếng Anh và khá nặng, còn vector từ / embedding câu trong ứng dụng dùng feature hashing để chạy được ngay trên tiếng Việt.
 
 Nút **Đăng xuất** ở góc trên. Để trống ô mật khẩu khi sửa hồ sơ thì mật khẩu cũ được giữ.
+
+### Tin nhắn
+
+Hai người đã có dòng trong `matching` nhắn cho nhau theo thời gian thực. Tài khoản ADMIN không chat. Không có chat nhóm.
+
+Tin được lưu ở bảng `messages` (`sender_id`, `recipient_id`, `body` tối đa 1000 ký tự, `sent_at`). Mở cuộc trò chuyện thì trang đọc lịch sử từ MySQL. Kết nối STOMP tại `/ws` (SockJS) chỉ đẩy những tin đến sau đó: server gửi tới `/user/queue/messages` của cả người gửi và người nhận. Người kia đang tắt máy thì tin nằm sẵn trong database lần họ mở lại.
+
+Menu **Tin nhắn** nằm cạnh **Matching**.
 
 ## 4. Kết nối và dữ liệu
 
@@ -148,9 +157,11 @@ users (1) ───< (N) photos
 users (1) ───< (N) matching >─── (1) users
                      user1_id, user2_id
                      sklearn_score, spacy_score, bert_score, match_percent
+users (1) ───< (N) messages >─── (1) users
+                     sender_id, recipient_id, body, sent_at
 ```
 
-- Xóa user thì xóa luôn dòng ảnh (`cascade` + `orphanRemoval`) và các dòng `matching` của người đó. File trong Floci không bị xóa theo.
+- Xóa user thì xóa luôn dòng ảnh (`cascade` + `orphanRemoval`), các dòng `matching` và các tin `messages` của người đó. File trong Floci không bị xóa theo.
 - Không xóa được mục tiêu hoặc role khi còn user tham chiếu.
 
 ## 6. Việc nên thử sau khi chạy được
@@ -163,6 +174,7 @@ users (1) ───< (N) matching >─── (1) users
 6. Vào `/goals`, xóa "Mối quan hệ nghiêm túc" → thông báo đang có người tham chiếu, mục tiêu vẫn còn.
 7. Mở `/users/9999` → trang 404.
 8. Mở **Matching** cạnh Hồ sơ của tôi. Ảnh người tương hợp ở giữa; mũi tên trái/phải đổi hồ sơ. Mỗi thẻ có tên, tuổi và giới thiệu. Tài khoản Quản trị không xuất hiện.
+9. Đăng nhập hai trình duyệt bằng `minhanh` và `quocbao`. Từ Matching bấm **Nhắn tin**. Gửi một câu: câu đó hiện ngay ở cả hai phía. Tải lại trang thì câu vẫn còn.
 
 ## 7. Lỗi thường gặp
 
