@@ -33,3 +33,14 @@ SELECT * FROM photos WHERE user_id = 1;
 
 -- 6. (Minh họa lỗi khóa ngoại ở mức CSDL) - MySQL sẽ báo lỗi 1451
 -- DELETE FROM relationship_goals WHERE id = 1;
+
+-- 7. Bảng tương hợp: mỗi cặp một dòng, % là trung bình sklearn / spaCy / BERT
+SELECT m.user1_id, u1.full_name AS user1, m.user2_id, u2.full_name AS user2,
+       ROUND(m.sklearn_score * 100, 1) AS sklearn,
+       ROUND(m.spacy_score * 100, 1) AS spacy,
+       ROUND(m.bert_score * 100, 1) AS bert,
+       m.match_percent
+FROM matching m
+JOIN users u1 ON u1.id = m.user1_id
+JOIN users u2 ON u2.id = m.user2_id
+ORDER BY m.match_percent DESC, m.user1_id, m.user2_id;

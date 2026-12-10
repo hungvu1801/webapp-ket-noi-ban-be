@@ -8,7 +8,10 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -39,5 +42,27 @@ class SecurityAccessTest {
     void adminCanOpenUsersAndGoals() throws Exception {
         mvc.perform(get("/users")).andExpect(status().isOk());
         mvc.perform(get("/goals")).andExpect(status().isOk());
+    }
+
+    @Test
+    void anonymousVisitorCannotOpenMatching() throws Exception {
+        mvc.perform(get("/matching"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/login"));
+    }
+
+    @Test
+    @WithMockUser(username = "minhanh", roles = "USER")
+    void userCanReadMatchingButCannotRecalculate() throws Exception {
+        mvc.perform(get("/matching")).andExpect(status().isOk());
+        mvc.perform(post("/matching/recalculate").with(csrf())).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void adminCanRecalculateMatching() throws Exception {
+        mvc.perform(post("/matching/recalculate").with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/matching"));
     }
 }
