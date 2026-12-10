@@ -83,12 +83,26 @@ mvn test
 - Xem và sửa hồ sơ của chính mình tại `/account`
 - Thêm ảnh, bấm **Đặt làm ảnh chính**, xóa tài khoản của mình
 - Mở `/users` hoặc `/goals` thì nhận trang 403
+- Mở **Matching** cạnh Hồ sơ của tôi để lật từng người tương hợp: ảnh, tên, tuổi và giới thiệu
 
 **ADMIN** (`admin`):
 
 - Xem, tìm, thêm, sửa, xóa mọi hồ sơ
 - Đổi ảnh chính của người khác
 - Thêm và xóa mục tiêu kết nối. Mục tiêu đang có người dùng thì không xóa được
+- Xem mọi cặp giữa người dùng và bấm **Tính lại**. Tài khoản admin không được chấm
+
+### Tương hợp
+
+Bảng `matching` lưu mỗi cặp người dùng một lần (`user1_id` là người có id nhỏ hơn). Tài khoản ADMIN không có trong bảng. Chuỗi đem so là tên mục tiêu, mô tả mục tiêu và giới thiệu.
+
+Phần trăm là trung bình ba độ cosine:
+
+- **sklearn** — TF-IDF rồi cosine, cùng công thức `TfidfVectorizer` + `cosine_similarity`, tính riêng trên từng cặp
+- **spaCy** — cosine của vector tài liệu (trung bình vector từ), cùng phép `Doc.similarity`
+- **BERT** — cosine của embedding câu, cùng phép encode rồi `cos_sim`
+
+Ứng dụng tính ba phép này trong Java khi tạo, sửa hoặc xóa hồ sơ, và khi bảng còn trống lúc khởi động. Không cần cài Python. File `python/benchmark_matching.py` là bản gốc dùng sklearn, spaCy `en_core_web_md` và `all-MiniLM-L6-v2` nếu muốn đối chiếu; hai model đó là tiếng Anh và khá nặng, còn vector từ / embedding câu trong ứng dụng dùng feature hashing để chạy được ngay trên tiếng Việt.
 
 Nút **Đăng xuất** ở góc trên. Để trống ô mật khẩu khi sửa hồ sơ thì mật khẩu cũ được giữ.
 
@@ -131,9 +145,12 @@ roles (1) ───< (N) users (N) >─── (1) relationship_goals
 users (1) ───< (N) photos
                      user_id FK -> users.id
                      url, is_primary
+users (1) ───< (N) matching >─── (1) users
+                     user1_id, user2_id
+                     sklearn_score, spacy_score, bert_score, match_percent
 ```
 
-- Xóa user thì xóa luôn dòng ảnh (`cascade` + `orphanRemoval`). File trong Floci không bị xóa theo.
+- Xóa user thì xóa luôn dòng ảnh (`cascade` + `orphanRemoval`) và các dòng `matching` của người đó. File trong Floci không bị xóa theo.
 - Không xóa được mục tiêu hoặc role khi còn user tham chiếu.
 
 ## 6. Việc nên thử sau khi chạy được
@@ -145,6 +162,7 @@ users (1) ───< (N) photos
 5. Xóa một user có ảnh → user và các dòng trong `photos` biến mất.
 6. Vào `/goals`, xóa "Mối quan hệ nghiêm túc" → thông báo đang có người tham chiếu, mục tiêu vẫn còn.
 7. Mở `/users/9999` → trang 404.
+8. Mở **Matching** cạnh Hồ sơ của tôi. Ảnh người tương hợp ở giữa; mũi tên trái/phải đổi hồ sơ. Mỗi thẻ có tên, tuổi và giới thiệu. Tài khoản Quản trị không xuất hiện.
 
 ## 7. Lỗi thường gặp
 

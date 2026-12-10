@@ -141,8 +141,39 @@ th { color: var(--muted); font-size: 13px; font-weight: 700; }
 .stack { display: grid; gap: 16px; }
 .right { text-align: right; }
 
+.swipe {
+  display: grid;
+  grid-template-columns: auto minmax(0, 520px) auto;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+}
+.swipe-arrow {
+  width: 56px; height: 56px; border-radius: 50%;
+  border: 1px solid var(--line); background: #fff;
+  font-size: 34px; line-height: 1; cursor: pointer; color: var(--ink);
+}
+.swipe-arrow:hover { border-color: var(--brand); color: var(--brand); }
+.swipe-card { display: none; }
+.swipe-card.is-active { display: block; }
+.swipe-photo {
+  height: 460px; border-radius: var(--radius);
+  background:
+    linear-gradient(180deg, transparent 50%, rgba(0,0,0,.28)),
+    linear-gradient(160deg, var(--grad-start), var(--grad-end));
+  background-size: cover; background-position: center;
+}
+.swipe-body h2 { margin: 16px 0 8px; font-size: 28px; letter-spacing: -0.03em; }
+.swipe-age { margin-left: 8px; color: var(--muted); font-weight: 600; }
+.swipe-label { margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); }
+.swipe-bio { margin: 6px 0 0; line-height: 1.5; }
+.swipe-count { text-align: center; color: var(--muted); font-weight: 700; margin: 14px 0 0; }
+
 @media (max-width: 720px) {
   .fields, .split, .goal-add { grid-template-columns: 1fr; }
+  .swipe { grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; }
+  .swipe-arrow { width: 44px; height: 44px; font-size: 28px; }
+  .swipe-photo { height: 380px; }
   h1 { font-size: 28px; }
   .h-row { flex-direction: column; align-items: flex-start; }
 }

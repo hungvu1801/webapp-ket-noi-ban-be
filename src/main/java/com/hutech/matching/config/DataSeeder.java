@@ -11,6 +11,7 @@ import com.hutech.matching.repository.UserRepository;
 import com.hutech.matching.service.PhotoStorage;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -23,6 +24,7 @@ import java.util.List;
 /** Tạo dữ liệu mẫu khi bảng còn trống (chạy 1 lần lúc khởi động). */
 @Component
 @Profile("!test")
+@Order(0)
 public class DataSeeder implements CommandLineRunner {
 
     private final RelationshipGoalRepository goalRepository;

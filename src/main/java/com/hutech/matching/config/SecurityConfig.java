@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.Authentication;
@@ -21,6 +22,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/login", "/register", "/css/**", "/error").permitAll()
                         .requestMatchers("/users/**", "/goals/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/matching/recalculate").hasRole("ADMIN")
                         .requestMatchers("/account/**").authenticated()
                         .anyRequest().authenticated())
                 .formLogin(form -> form

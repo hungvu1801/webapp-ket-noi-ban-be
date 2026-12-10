@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head><title>Matching</title></head>
+<body>
+<section layout:fragment="content">
+    <div class="h-row">
+        <div>
+            <h1>Matching</h1>
+            <p class="sub">Lật qua những người tương hợp với bạn</p>
+        </div>
+        <form th:if="${adminView}" th:action="@{/matching/recalculate}" method="post">
+            <button class="btn btn-ghost" type="submit">Tính lại</button>
+        </form>
+    </div>
+
+    <div th:if="${#lists.isEmpty(cards)}" class="empty">Chưa có người tương hợp.</div>
+
+    <div th:unless="${#lists.isEmpty(cards)}" class="swipe" id="swipe">
+        <button class="swipe-arrow" id="swipe-prev" type="button" aria-label="Hồ sơ trước">‹</button>
+        <div class="swipe-stage">
+            <article class="swipe-card" th:each="card, stat : ${cards}" th:classappend="${stat.index == 0} ? 'is-active'">
+                <div class="swipe-photo"
+                     th:style="${card.photoUrl == null} ? null : |background-image: url('${card.photoUrl}')|"></div>
+                <div class="swipe-body">
+                    <h2>
+                        <span th:text="${card.name}">Tên</span>
+                        <span class="swipe-age" th:text="${card.age}">0</span>
+                    </h2>
+                    <p class="swipe-label">Giới thiệu</p>
+                    <p class="swipe-bio" th:text="${card.bio == null or #strings.isEmpty(#strings.trim(card.bio))} ? 'Chưa có giới thiệu' : ${card.bio}">Giới thiệu</p>
+                </div>
+            </article>
+            <p class="swipe-count" id="swipe-count" th:text="|1 / ${#lists.size(cards)}|">1 / 1</p>
+        </div>
+        <button class="swipe-arrow" id="swipe-next" type="button" aria-label="Hồ sơ sau">›</button>
+    </div>
+    <script>
+        (function () {
+            const cards = Array.from(document.querySelectorAll(".swipe-card"));
+            const count = document.getElementById("swipe-count");
+            const prev = document.getElementById("swipe-prev");
+            const next = document.getElementById("swipe-next");
+            if (!cards.length || !prev || !next) return;
+            let index = 0;
+            function show(step) {
+                index = (index + step + cards.length) % cards.length;
+                cards.forEach(function (card, i) {
+                    card.classList.toggle("is-active", i === index);
+                });
+                if (count) count.textContent = (index + 1) + " / " + cards.length;
+            }
+            prev.addEventListener("click", function () { show(-1); });
+            next.addEventListener("click", function () { show(1); });
+            document.addEventListener("keydown", function (event) {
+                if (event.key === "ArrowLeft") show(-1);
+                if (event.key === "ArrowRight") show(1);
+            });
+        })();
+    </script>
+</section>
+</body>
+</html>

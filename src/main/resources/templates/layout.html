@@ -14,6 +14,7 @@
     <nav class="nav">
         <a sec:authorize="hasRole('ADMIN')" th:href="@{/users}">Người dùng</a>
         <a sec:authorize="hasRole('ADMIN')" th:href="@{/goals}">Mục tiêu kết nối</a>
+        <a sec:authorize="isAuthenticated()" th:href="@{/matching}">Matching</a>
         <a sec:authorize="isAuthenticated()" th:href="@{/account}">Hồ sơ của tôi</a>
     </nav>
     <div class="session" sec:authorize="isAuthenticated()">

@@ -7,6 +7,7 @@ import com.hutech.matching.model.Gender;
 import com.hutech.matching.model.Photo;
 import com.hutech.matching.model.RelationshipGoal;
 import com.hutech.matching.model.Role;
+import com.hutech.matching.repository.MatchingRepository;
 import com.hutech.matching.repository.PhotoRepository;
 import com.hutech.matching.repository.RelationshipGoalRepository;
 import com.hutech.matching.repository.RoleRepository;
@@ -14,6 +15,9 @@ import com.hutech.matching.repository.UserRepository;
 import com.hutech.matching.service.IGoalService;
 import com.hutech.matching.service.IRoleService;
 import com.hutech.matching.service.IUserService;
+import com.hutech.matching.service.MatchRow;
+import com.hutech.matching.service.MatchingService;
+import com.hutech.matching.service.SwipeCard;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +25,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.*;
 
@@ -33,6 +38,8 @@ class UserServiceTest {
     @Autowired IRoleService roleService;
     @Autowired UserRepository userRepository;
     @Autowired PhotoRepository photoRepository;
+    @Autowired MatchingRepository matchingRepository;
+    @Autowired MatchingService matchingService;
     @Autowired RelationshipGoalRepository goalRepository;
     @Autowired RoleRepository roleRepository;
 
@@ -41,6 +48,7 @@ class UserServiceTest {
 
     @BeforeEach
     void setUp() {
+        matchingRepository.deleteAll();
         photoRepository.deleteAll();
         userRepository.deleteAll();
         roleRepository.deleteAll();
@@ -182,5 +190,72 @@ class UserServiceTest {
 
         userService.deleteUser(saved.getId());
         assertThat(photoRepository.count()).isZero();
+        assertThat(matchingRepository.count()).isZero();
+    }
+
+    @Test
+    void matching_sameGoalAndBio_isComplete_andDropsWhenUserIsDeleted() {
+        AppUser first = newUser("anha@test.com", LocalDate.of(2000, 1, 1));
+        first.setFullName("Người A");
+        first.setBio("Thích cà phê và đọc sách");
+        AppUser second = newUser("anhb@test.com", LocalDate.of(2000, 2, 2));
+        second.setFullName("Người B");
+        second.setBio("Thích cà phê và đọc sách");
+        AppUser third = newUser("anhc@test.com", LocalDate.of(2000, 3, 3));
+        third.setFullName("Người C");
+        third.setBio("Mê bóng đá và xe hơi");
+
+        AppUser savedA = userService.addUser(first);
+        userService.addUser(second);
+        AppUser savedC = userService.addUser(third);
+
+        List<MatchRow> rows = matchingService.allRows();
+        assertThat(rows).hasSize(3);
+        assertThat(rows).allSatisfy(row -> assertThat(row.getUser1Id()).isLessThan(row.getUser2Id()));
+        MatchRow identical = rows.stream()
+                .filter(row -> (row.getUser1Name().equals("Người A") && row.getUser2Name().equals("Người B"))
+                        || (row.getUser1Name().equals("Người B") && row.getUser2Name().equals("Người A")))
+                .findFirst()
+                .orElseThrow();
+        assertThat(identical.getPercent()).isEqualTo(100.0);
+        assertThat(matchingService.rowsFor(savedA.getId()))
+                .extracting(MatchRow::getOtherName)
+                .containsExactlyInAnyOrder("Người B", "Người C");
+        assertThat(matchingService.cardsFor(savedA.getId()))
+                .extracting(SwipeCard::getName)
+                .containsExactly("Người B", "Người C");
+        assertThat(matchingService.cardsFor(savedA.getId()).get(0).getBio())
+                .isEqualTo("Thích cà phê và đọc sách");
+
+        userService.deleteUser(savedC.getId());
+        assertThat(matchingRepository.count()).isEqualTo(1);
+        assertThat(matchingService.rowsFor(savedA.getId())).hasSize(1);
+    }
+
+    @Test
+    void matching_skipsAdmin() {
+        userService.addUser(newUser("left@test.com", LocalDate.of(2000, 1, 1)));
+        userService.addUser(newUser("right@test.com", LocalDate.of(2000, 2, 2)));
+        Role adminRole = roleRepository.save(new Role(Role.ADMIN));
+        AppUser admin = new AppUser();
+        admin.setUsername("admin");
+        admin.setPassword("hash");
+        admin.setRole(adminRole);
+        admin.setFullName("Quản trị");
+        admin.setEmail("admin@matching.local");
+        admin.setGender(Gender.OTHER);
+        admin.setBirthDate(LocalDate.of(1990, 1, 1));
+        admin.setGoal(goalRepository.findById(goalId).orElseThrow());
+        AppUser savedAdmin = userRepository.save(admin);
+
+        matchingService.recalculateAll();
+
+        assertThat(matchingRepository.count()).isEqualTo(1);
+        assertThat(matchingService.allRows())
+                .allSatisfy(row -> {
+                    assertThat(row.getUser1Name()).isNotEqualTo("Quản trị");
+                    assertThat(row.getUser2Name()).isNotEqualTo("Quản trị");
+                });
+        assertThat(matchingService.rowsFor(savedAdmin.getId())).isEmpty();
     }
 }

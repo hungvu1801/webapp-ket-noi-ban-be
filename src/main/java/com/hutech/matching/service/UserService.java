@@ -41,6 +41,9 @@ public class UserService implements IUserService {
     @Autowired
     private IRoleService roleService;
 
+    @Autowired
+    private MatchingService matchingService;
+
     @Override
     public List<AppUser> getAllUsers() {
         return userRepository.findAll();
@@ -81,7 +84,9 @@ public class UserService implements IUserService {
         RelationshipGoal goal = goalService.getGoalById(user.getGoalId());
         user.setGoal(goal);
         user.setRole(roleService.getByName(Role.USER));
-        return userRepository.save(user);
+        AppUser saved = userRepository.save(user);
+        matchingService.recalculateAll();
+        return saved;
     }
 
     @Override
@@ -105,7 +110,9 @@ public class UserService implements IUserService {
         existing.setBio(form.getBio());
         existing.setGoal(goalService.getGoalById(form.getGoalId()));
         applyPassword(existing, form.getRawPassword(), false);
-        return userRepository.save(existing);
+        AppUser saved = userRepository.save(existing);
+        matchingService.recalculateAll();
+        return saved;
     }
 
     @Override
@@ -145,7 +152,10 @@ public class UserService implements IUserService {
         if (!userRepository.existsById(id)) {
             throw new ResourceNotFoundException("Can not delete: user id = " + id + " not existed");
         }
+        matchingService.removeUser(id);
         userRepository.deleteById(id);      // cascade + orphanRemoval: xóa luôn photos
+        userRepository.flush();
+        matchingService.recalculateAll();
     }
 
     private void checkAge(AppUser user) {
