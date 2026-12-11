@@ -1,71 +1,106 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layout}">
-<head><title>Chi tiết người dùng</title></head>
-<body>
-<section layout:fragment="content">
-    <div class="h-row">
-        <div>
-            <h1 th:text="${user.fullName}">Họ tên</h1>
-            <p class="sub" th:text="${user.city}">Thành phố</p>
-        </div>
-        <a th:if="${backUrl != null}" class="btn btn-ghost" th:href="${backUrl}" th:text="${backLabel}">Về danh sách</a>
-    </div>
-    <div class="split">
-        <a class="photo hero-photo" th:href="${profileUrl}"
-           th:style="${user.primaryPhoto == null} ? null : |background-image: linear-gradient(180deg, transparent 40%, rgba(0,0,0,.72)), url(${user.primaryPhoto.url})|">
-            <div>
-                <strong th:text="${user.fullName}">Tên</strong>
-                <span th:text="${user.age}">0</span>
+    <head>
+        <title>Chi tiết người dùng</title>
+    </head>
+    <body>
+        <section layout:fragment="content">
+            <div class="h-row">
+                <div>
+                    <h1 th:text="${user.fullName}">Họ tên</h1>
+                    <p class="sub" th:text="${user.city}">Thành phố</p>
+                </div>
+                <a th:if="${backUrl != null}"
+                   class="btn btn-ghost"
+                   th:href="${backUrl}"
+                   th:text="${backLabel}">Về danh sách</a>
             </div>
-        </a>
-        <div class="panel">
-            <span class="chip" th:text="${user.goal != null ? user.goal.name : '(Chưa có)'}"></span>
-            <dl class="kv">
-                <div><dt>ID</dt><dd th:text="${user.id}"></dd></div>
-                <div><dt>Tên đăng nhập</dt><dd th:text="${user.username}"></dd></div>
-                <div><dt>Email</dt><dd th:text="${user.email}"></dd></div>
-                <div><dt>Giới tính</dt><dd th:text="${user.gender.label}"></dd></div>
-                <div><dt>Tuổi</dt><dd th:text="${user.age}"></dd></div>
-                <div><dt>Thành phố</dt><dd th:text="${user.city}"></dd></div>
-                <div><dt>Mục tiêu (N:1)</dt><dd th:text="${user.goal != null ? user.goal.name : '(Chưa có)'}"></dd></div>
-            </dl>
-            <p><strong>Giới thiệu</strong></p>
-            <p th:text="${user.bio}"></p>
-            <a class="btn btn-grad" th:href="${editUrl}">Sửa hồ sơ</a>
-            <form th:if="${self}" th:action="@{/account/delete}" method="post" style="margin-top:12px"
-                  onsubmit="return confirm('Xóa tài khoản của bạn?')">
-                <button class="btn btn-sm btn-danger" type="submit">Xóa tài khoản</button>
-            </form>
-        </div>
-    </div>
-    <div class="panel gallery-panel">
-        <h2>Ảnh hồ sơ</h2>
-        <p class="sub" th:if="${#lists.isEmpty(user.photos)}">Chưa có ảnh</p>
-        <div class="gallery" th:if="${!#lists.isEmpty(user.photos)}">
-            <figure class="gallery-item" th:each="p, stat : ${user.photos}"
-                    th:classappend="${p.primaryPhoto} ? ' is-primary'">
-                <button type="button" class="gallery-open"
-                        th:attr="data-src=${p.url}"
-                        th:aria-label="|Xem ảnh ${stat.count}|">
-                    <img th:src="${p.url}" alt="">
-                </button>
-                <span th:if="${p.primaryPhoto}" class="gallery-badge">Ảnh chính</span>
-                <form th:if="${!p.primaryPhoto}" method="post"
-                      th:action="@{|${primaryBase}/${p.id}/primary|}">
-                    <button class="btn btn-sm btn-ghost" type="submit">Đặt làm ảnh chính</button>
-                </form>
-            </figure>
-        </div>
-    </div>
-    <div class="lightbox" id="gallery-lightbox" hidden>
-        <button type="button" class="lightbox-close" data-close aria-label="Đóng">×</button>
-        <button type="button" class="lightbox-nav lightbox-prev" data-prev aria-label="Ảnh trước">‹</button>
-        <img alt="">
-        <button type="button" class="lightbox-nav lightbox-next" data-next aria-label="Ảnh sau">›</button>
-    </div>
-    <script>
+            <div class="split">
+                <a class="photo hero-photo"
+                   th:href="${profileUrl}"
+                   th:style="${user.primaryPhoto == null} ? null : |background-image: linear-gradient(180deg, transparent 40%, rgba(0,0,0,.72)), url(${user.primaryPhoto.url})|">
+                    <div>
+                        <strong th:text="${user.fullName}">Tên</strong>
+                        <span th:text="${user.age}">0</span>
+                    </div>
+                </a>
+                <div class="panel">
+                    <span class="chip"
+                          th:text="${user.goal != null ? user.goal.name : '(Chưa có)'}"></span>
+                    <dl class="kv">
+                        <div>
+                            <dt>ID</dt>
+                            <dd th:text="${user.id}">
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Tên đăng nhập</dt>
+                            <dd th:text="${user.username}">
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Email</dt>
+                            <dd th:text="${user.email}">
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Giới tính</dt>
+                            <dd th:text="${user.gender.label}">
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Tuổi</dt>
+                            <dd th:text="${user.age}">
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Thành phố</dt>
+                            <dd th:text="${user.city}">
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Mục tiêu</dt>
+                            <dd th:text="${user.goal != null ? user.goal.name : '(Chưa có)'}">
+                            </dd>
+                        </div>
+                    </dl>
+                    <p><strong>Giới thiệu</strong></p>
+                    <p th:text="${user.bio}"></p>
+                    <a class="btn btn-grad" th:href="${editUrl}">Sửa hồ sơ</a>
+                    <form th:if="${self}"
+                          th:action="@{/account/delete}"
+                          method="post"
+                          style="margin-top:12px"
+                          onsubmit="return confirm('Xóa tài khoản của bạn?')">
+                        <button class="btn btn-sm btn-danger" type="submit">Xóa tài khoản</button>
+                    </form>
+                </div>
+            </div>
+            <div class="panel gallery-panel">
+                <h2>Ảnh hồ sơ</h2>
+                <p class="sub" th:if="${#lists.isEmpty(user.photos)}">Chưa có ảnh</p>
+<div class="gallery" th:if="${!#lists.isEmpty(user.photos)}">
+<figure class="gallery-item" th:each="p, stat : ${user.photos}" th:classappend="${p.primaryPhoto} ? ' is-primary'">
+<button type="button" class="gallery-open" th:attr="data-src=${p.url}" th:aria-label="|Xem ảnh ${stat.count}|">
+<img th:src="${p.url}" alt="">
+</button>
+<span th:if="${p.primaryPhoto}" class="gallery-badge">Ảnh chính</span>
+<form th:if="${!p.primaryPhoto}" method="post" th:action="@{|${primaryBase}/${p.id}/primary|}">
+<button class="btn btn-sm btn-ghost" type="submit">Đặt làm ảnh chính</button>
+</form>
+</figure>
+</div>
+</div>
+<div class="lightbox" id="gallery-lightbox" hidden>
+<button type="button" class="lightbox-close" data-close aria-label="Đóng">×</button>
+<button type="button" class="lightbox-nav lightbox-prev" data-prev aria-label="Ảnh trước">‹</button>
+<img alt="">
+<button type="button" class="lightbox-nav lightbox-next" data-next aria-label="Ảnh sau">›</button>
+</div>
+<script>
         (function () {
             var items = Array.prototype.slice.call(document.querySelectorAll(".gallery-open"));
             var box = document.getElementById("gallery-lightbox");
@@ -101,7 +136,7 @@
                 if (event.key === "ArrowRight") show(index + 1);
             });
         })();
-    </script>
+</script>
 </section>
 </body>
 </html>

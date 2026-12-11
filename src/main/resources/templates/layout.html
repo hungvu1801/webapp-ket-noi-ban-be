@@ -8,29 +8,73 @@
     <title layout:title-pattern="$CONTENT_TITLE | Matching">Matching</title>
     <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap">
     <link rel="stylesheet" th:href="@{/css/theme.css}">
 </head>
 <body>
+<div class="app">
 <header class="topbar">
-    <a class="brand" th:href="@{/}"><span class="flame"></span> Matching</a>
+    <a class="brand" th:href="@{/}">Matching</a>
     <nav class="nav">
-        <a sec:authorize="hasRole('ADMIN')" th:href="@{/users}">Người dùng</a>
-        <a sec:authorize="hasRole('ADMIN')" th:href="@{/goals}">Mục tiêu kết nối</a>
-        <a sec:authorize="isAuthenticated()" th:href="@{/chat}">Tin nhắn</a>
-        <a sec:authorize="isAuthenticated()" th:href="@{/matching}">Matching</a>
-        <a sec:authorize="isAuthenticated()" th:href="@{/account}">Hồ sơ của tôi</a>
+        <a sec:authorize="isAuthenticated()" th:href="@{/matching}"
+           th:classappend="${#strings.contains(currentPath, '/matching')} ? 'is-active'">Khám phá</a>
+        <a sec:authorize="isAuthenticated()" th:href="@{/chat}"
+           th:classappend="${#strings.contains(currentPath, '/chat')} ? 'is-active'">Tin nhắn</a>
+        <a sec:authorize="isAuthenticated()" th:href="@{/account}"
+           th:classappend="${#strings.contains(currentPath, '/account')} ? 'is-active'">Hồ sơ</a>
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/users}"
+           th:classappend="${#strings.contains(currentPath, '/users')} ? 'is-active'">Người dùng</a>
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/goals}"
+           th:classappend="${#strings.contains(currentPath, '/goals')} ? 'is-active'">Mục tiêu</a>
     </nav>
     <div class="session" sec:authorize="isAuthenticated()">
-        <span sec:authentication="name">username</span>
+        <a class="icon-btn" th:href="@{/account}" aria-label="Cài đặt hồ sơ">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.8 12a7.2 7.2 0 0 1 .1-1.1l-1.7-1.3 1.6-2.8 2 .8a7.4 7.4 0 0 1 1.9-1.1L9.2 4h3.2l.5 2.5a7.4 7.4 0 0 1 1.9 1.1l2-.8 1.6 2.8-1.7 1.3a7.2 7.2 0 0 1 0 2.2l1.7 1.3-1.6 2.8-2-.8a7.4 7.4 0 0 1-1.9 1.1l-.5 2.5H9.2l-.5-2.5a7.4 7.4 0 0 1-1.9-1.1l-2 .8-1.6-2.8 1.7-1.3A7.2 7.2 0 0 1 4.8 12Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        </a>
+        <a class="avatar" th:href="@{/account}" th:title="${#authentication.name}" aria-label="Hồ sơ của tôi">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.2 18.5c1.2-2.3 3.2-3.5 5.8-3.5s4.6 1.2 5.8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </a>
         <form th:action="@{/logout}" method="post">
             <button class="btn btn-sm btn-ghost" type="submit">Đăng xuất</button>
         </form>
     </div>
 </header>
-<main class="wrap">
+<div class="shell">
+<aside class="rail" sec:authorize="isAuthenticated()">
+    <p class="rail-kicker">Khám phá</p>
+    <h2 class="rail-title">Tìm người hợp</h2>
+    <nav class="rail-nav">
+        <a th:href="@{/matching}" th:classappend="${#strings.contains(currentPath, '/matching')} ? 'is-active'">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            Khám phá
+        </a>
+        <a th:href="@{/chat}" th:classappend="${#strings.contains(currentPath, '/chat')} ? 'is-active'">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16.5 4 20l3.8-1.4A8 8 0 1 0 5 16.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            Tin nhắn
+        </a>
+        <a th:href="@{/account}" th:classappend="${#strings.contains(currentPath, '/account')} ? 'is-active'">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.2 18.5c1.2-2.3 3.2-3.5 5.8-3.5s4.6 1.2 5.8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            Hồ sơ
+        </a>
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/users}" th:classappend="${#strings.contains(currentPath, '/users')} ? 'is-active'">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.8 18c.8-2 2.4-3 4.2-3s3.4 1 4.2 3M14 15.2c1.3-.2 2.6.2 3.6 1.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            Người dùng
+        </a>
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/goals}" th:classappend="${#strings.contains(currentPath, '/goals')} ? 'is-active'">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>
+            Mục tiêu
+        </a>
+    </nav>
+    <a class="rail-action" th:href="@{/account}">Cập nhật hồ sơ</a>
+</aside>
+<main class="stage">
     <div th:if="${success}" class="flash flash-ok" th:text="${success}"></div>
     <div th:if="${error}" class="flash flash-bad" th:text="${error}"></div>
     <section layout:fragment="content"></section>
 </main>
+</div>
+</div>
 </body>
 </html>
