@@ -21,8 +21,15 @@
         <div class="swipe-stage">
             <article class="swipe-card" th:each="card, stat : ${cards}" th:classappend="${stat.index == 0} ? 'is-active'">
                 <div class="swipe-photo"
+                     th:classappend="${#lists.size(card.photoUrls) > 1} ? 'has-dots'"
                      th:style="${card.photoUrl == null} ? null : |background-image: url('${card.photoUrl}')|">
                     <span class="swipe-place" th:if="${card.city != null and !#strings.isEmpty(card.city)}" th:text="${card.city}">Thành phố</span>
+                    <div class="photo-dots" th:if="${#lists.size(card.photoUrls) > 1}">
+                        <button type="button" class="photo-dot" th:each="url, dot : ${card.photoUrls}"
+                                th:classappend="${dot.index == 0} ? 'is-on'"
+                                th:attr="data-photo=${url},aria-pressed=${dot.index == 0}"
+                                th:aria-label="|Ảnh ${dot.count}|"></button>
+                    </div>
                     <div class="swipe-overlay">
                         <h2>
                             <span th:text="${card.name}">Tên</span><span class="swipe-age" th:text="', ' + ${card.age}">, 24</span>
@@ -63,6 +70,17 @@
                 if (count) count.textContent = (index + 1) + " / " + cards.length;
             }
             root.addEventListener("click", function (event) {
+                const dot = event.target.closest(".photo-dot");
+                if (dot) {
+                    const photo = dot.closest(".swipe-photo");
+                    photo.style.backgroundImage = "url(\"" + dot.dataset.photo.replaceAll("\"", "%22") + "\")";
+                    dot.parentElement.querySelectorAll(".photo-dot").forEach(function (item) {
+                        const on = item === dot;
+                        item.classList.toggle("is-on", on);
+                        item.setAttribute("aria-pressed", on ? "true" : "false");
+                    });
+                    return;
+                }
                 const button = event.target.closest("[data-step]");
                 if (!button) return;
                 show(Number(button.dataset.step));

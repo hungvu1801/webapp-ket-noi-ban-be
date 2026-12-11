@@ -126,10 +126,29 @@ public class MatchingService {
     private SwipeCard toCard(UserMatch match, Long focusUserId) {
         boolean focusIsFirst = focusUserId.equals(match.getUser1().getId());
         AppUser other = focusIsFirst ? match.getUser2() : match.getUser1();
-        Photo photo = other.getPrimaryPhoto();
         String goalName = other.getGoal() == null ? null : other.getGoal().getName();
         return new SwipeCard(other.getId(), label(other), other.getAge(), other.getBio(),
-                photo == null ? null : photo.getUrl(), other.getCity(), goalName);
+                photoUrls(other), other.getCity(), goalName);
+    }
+
+    /** Ảnh chính đứng đầu, các ảnh còn lại theo thứ tự lưu. */
+    private static List<String> photoUrls(AppUser user) {
+        List<Photo> photos = user.getPhotos();
+        if (photos == null || photos.isEmpty()) {
+            return List.of();
+        }
+        Photo primary = user.getPrimaryPhoto();
+        List<String> urls = new ArrayList<>();
+        if (primary != null && primary.getUrl() != null && !primary.getUrl().isBlank()) {
+            urls.add(primary.getUrl());
+        }
+        for (Photo photo : photos) {
+            if (photo == primary || photo.getUrl() == null || photo.getUrl().isBlank()) {
+                continue;
+            }
+            urls.add(photo.getUrl());
+        }
+        return urls;
     }
 
     private static String label(AppUser user) {
