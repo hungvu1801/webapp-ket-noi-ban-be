@@ -110,7 +110,7 @@ public class UserController {
     @PostMapping("/{id}/photos/{photoId}/primary")
     public String setPrimaryPhoto(@PathVariable Long id, @PathVariable Long photoId, RedirectAttributes ra) {
         userService.setPrimaryPhoto(id, photoId);
-        ra.addFlashAttribute("success", "Đã đặt ảnh #" + photoId + " làm ảnh chính");
+        ra.addFlashAttribute("success", "Đã đặt làm ảnh chính");
         return "redirect:/users/" + id;
     }
 

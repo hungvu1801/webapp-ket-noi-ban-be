@@ -19,11 +19,12 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/ws", "/ws/**"))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login", "/register", "/css/**", "/error").permitAll()
+                        .requestMatchers("/login", "/register", "/css/**", "/js/**", "/error").permitAll()
                         .requestMatchers("/users/**", "/goals/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/matching/recalculate").hasRole("ADMIN")
-                        .requestMatchers("/account/**").authenticated()
+                        .requestMatchers("/account/**", "/chat/**", "/ws", "/ws/**").authenticated()
                         .anyRequest().authenticated())
                 .formLogin(form -> form
                         .loginPage("/login")

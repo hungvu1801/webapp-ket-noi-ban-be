@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head><title>Tin nhắn</title></head>
+<body>
+<section layout:fragment="content">
+    <div id="chat" class="tchat"
+         th:attr="data-me=${thread.meId},data-other=${thread.otherId},data-photo=${thread.otherPhotoUrl}">
+        <a class="tchat-back" th:href="@{/chat}">‹ Tin nhắn</a>
+        <p class="tchat-match">
+            Đã ghép với <span th:text="${thread.otherName}">B</span><span th:if="${!#strings.isEmpty(thread.matchedOn)}"> ngày <span th:text="${thread.matchedOn}">2/7/20</span></span>
+        </p>
+        <div class="tchat-log" id="chat-log">
+            <div class="tchat-row" th:each="line, stat : ${thread.lines}"
+                 th:with="mine=${line.senderId == thread.meId},
+                          prev=${stat.index == 0 ? null : thread.lines[stat.index - 1]},
+                          showAvatar=${!mine and (prev == null or prev.senderId != line.senderId)}"
+                 th:classappend="${mine} ? 'mine'">
+                <span th:if="${!mine}" class="tchat-avatar"
+                      th:classappend="${showAvatar} ? '' : 'is-gap'"
+                      th:style="${showAvatar and thread.otherPhotoUrl != null} ? |background-image: url('${thread.otherPhotoUrl}')| : null"></span>
+                <button th:if="${mine}" class="tchat-heart" type="button" aria-label="Thích">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.35-9-8.2C1.4 8.6 3.2 5.5 6.4 5.2 8.2 5 9.7 6 12 8.2 14.3 6 15.8 5 17.6 5.2c3.2.3 5 3.4 3.4 6.6C19 15.65 12 20 12 20z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                </button>
+                <p class="tchat-bubble" th:unless="${line.gif}" th:text="${line.body}">Nội dung</p>
+                <p class="tchat-bubble tchat-bubble-gif" th:if="${line.gif}">
+                    <img th:src="${line.gifUrl}" alt="GIF">
+                </p>
+                <button th:unless="${mine}" class="tchat-heart" type="button" aria-label="Thích">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.35-9-8.2C1.4 8.6 3.2 5.5 6.4 5.2 8.2 5 9.7 6 12 8.2 14.3 6 15.8 5 17.6 5.2c3.2.3 5 3.4 3.4 6.6C19 15.65 12 20 12 20z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                </button>
+            </div>
+        </div>
+        <p class="tchat-status" id="chat-status"></p>
+        <form class="tchat-form" id="chat-form">
+            <input id="chat-body" type="text" maxlength="1000" autocomplete="off" placeholder="Nhập tin nhắn">
+            <button class="tchat-send" type="submit">Gửi</button>
+        </form>
+        <div class="tchat-emotions" id="chat-emotions">
+            <button type="button" class="tchat-emotion" data-emoji="😀" aria-label="Cười">😀</button>
+            <button type="button" class="tchat-emotion" data-emoji="😂" aria-label="Cười ra nước mắt">😂</button>
+            <button type="button" class="tchat-emotion" data-emoji="😍" aria-label="Mê">😍</button>
+            <button type="button" class="tchat-emotion" data-emoji="😘" aria-label="Hôn">😘</button>
+            <button type="button" class="tchat-emotion" data-emoji="🥰" aria-label="Thương">🥰</button>
+            <button type="button" class="tchat-emotion" data-emoji="😊" aria-label="Vui">😊</button>
+            <button type="button" class="tchat-emotion" data-emoji="😜" aria-label="Nghịch">😜</button>
+            <button type="button" class="tchat-emotion" data-emoji="😭" aria-label="Khóc">😭</button>
+            <button type="button" class="tchat-emotion" data-emoji="😡" aria-label="Giận">😡</button>
+            <button type="button" class="tchat-emotion" data-emoji="👍" aria-label="Thích">👍</button>
+            <button type="button" class="tchat-emotion" data-emoji="❤️" aria-label="Tim">❤️</button>
+            <button type="button" class="tchat-emotion" data-emoji="🔥" aria-label="Lửa">🔥</button>
+            <button type="button" class="tchat-emotion" data-emoji="🎉" aria-label="Ăn mừng">🎉</button>
+            <button type="button" class="tchat-emotion" data-emoji="🙏" aria-label="Cảm ơn">🙏</button>
+        </div>
+        <div class="tchat-gifs" id="chat-gifs">
+            <button type="button" class="tchat-gif-pick" th:each="gif : ${gifs}"
+                    th:attr="data-gif=${gif.token}" th:aria-label="${gif.label}">
+                <img th:src="${gif.url}" alt="">
+            </button>
+        </div>
+        <div class="tchat-tools">
+            <button type="button" class="tchat-gif" id="chat-gif-btn" aria-expanded="false" aria-controls="chat-gifs">GIF</button>
+            <button type="button" class="tchat-emoji-btn" id="chat-emoji-btn" aria-expanded="false" aria-controls="chat-emotions" aria-label="Cảm xúc">😀</button>
+        </div>
+    </div>
+    <template id="tchat-heart-tpl">
+        <button class="tchat-heart" type="button" aria-label="Thích">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.35-9-8.2C1.4 8.6 3.2 5.5 6.4 5.2 8.2 5 9.7 6 12 8.2 14.3 6 15.8 5 17.6 5.2c3.2.3 5 3.4 3.4 6.6C19 15.65 12 20 12 20z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        </button>
+    </template>
+
+    <script th:src="@{/js/sockjs.min.js}"></script>
+    <script th:src="@{/js/stomp.umd.min.js}"></script>
+    <script>
+        (function () {
+            var root = document.getElementById("chat");
+            var log = document.getElementById("chat-log");
+            var form = document.getElementById("chat-form");
+            var input = document.getElementById("chat-body");
+            var status = document.getElementById("chat-status");
+            var heartTpl = document.getElementById("tchat-heart-tpl");
+            var emotions = document.getElementById("chat-emotions");
+            var emojiBtn = document.getElementById("chat-emoji-btn");
+            var gifs = document.getElementById("chat-gifs");
+            var gifBtn = document.getElementById("chat-gif-btn");
+            var gifPattern = /^gif:(\/gif\/(?:smile|laugh|love|kiss|cry|angry|thumb|party|fire|wave|wow|cool)\.gif)$/;
+            function setEmotionsOpen(open) {
+                if (!emotions || !emojiBtn) return;
+                emotions.classList.toggle("is-open", open);
+                emojiBtn.setAttribute("aria-expanded", open ? "true" : "false");
+            }
+            function setGifsOpen(open) {
+                if (!gifs || !gifBtn) return;
+                gifs.classList.toggle("is-open", open);
+                gifBtn.setAttribute("aria-expanded", open ? "true" : "false");
+            }
+            if (emojiBtn) {
+                emojiBtn.addEventListener("click", function () {
+                    setGifsOpen(false);
+                    setEmotionsOpen(!emotions.classList.contains("is-open"));
+                });
+            }
+            if (gifBtn) {
+                gifBtn.addEventListener("click", function () {
+                    setEmotionsOpen(false);
+                    setGifsOpen(!gifs.classList.contains("is-open"));
+                });
+            }
+            document.addEventListener("click", function (event) {
+                if (emotions && emotions.classList.contains("is-open")
+                        && !emotions.contains(event.target)
+                        && !(emojiBtn && emojiBtn.contains(event.target))) {
+                    setEmotionsOpen(false);
+                }
+                if (gifs && gifs.classList.contains("is-open")
+                        && !gifs.contains(event.target)
+                        && !(gifBtn && gifBtn.contains(event.target))) {
+                    setGifsOpen(false);
+                }
+            });
+            if (emotions && input) {
+                emotions.addEventListener("click", function (event) {
+                    var button = event.target.closest(".tchat-emotion");
+                    if (!button) return;
+                    var emoji = button.getAttribute("data-emoji") || "";
+                    var start = input.selectionStart == null ? input.value.length : input.selectionStart;
+                    var end = input.selectionEnd == null ? input.value.length : input.selectionEnd;
+                    var next = input.value.slice(0, start) + emoji + input.value.slice(end);
+                    if (next.length > 1000) return;
+                    input.value = next;
+                    var caret = start + emoji.length;
+                    input.focus();
+                    if (input.setSelectionRange) input.setSelectionRange(caret, caret);
+                });
+            }
+            if (!root || !form || !input || !log || !window.StompJs || !window.SockJS) {
+                if (status) status.textContent = "Không tải được kết nối.";
+                return;
+            }
+            var me = Number(root.getAttribute("data-me"));
+            var other = Number(root.getAttribute("data-other"));
+            var photo = root.getAttribute("data-photo") || "";
+            var csrf = document.querySelector('meta[name="_csrf"]');
+            var csrfHeader = document.querySelector('meta[name="_csrf_header"]');
+            var headers = {};
+            if (csrf && csrfHeader && csrf.content && csrfHeader.content) {
+                headers[csrfHeader.content] = csrf.content;
+            }
+            log.addEventListener("click", function (event) {
+                var heart = event.target.closest(".tchat-heart");
+                if (heart) heart.classList.toggle("is-on");
+            });
+            function append(line) {
+                var mine = line.senderId === me;
+                var last = log.lastElementChild;
+                var sameSender = last && last.classList.contains("mine") === mine;
+                var row = document.createElement("div");
+                row.className = "tchat-row" + (mine ? " mine" : "");
+                if (!mine) {
+                    var avatar = document.createElement("span");
+                    avatar.className = "tchat-avatar" + (sameSender ? " is-gap" : "");
+                    if (!sameSender && photo) {
+                        avatar.style.backgroundImage = "url('" + photo.replace(/'/g, "%27") + "')";
+                    }
+                    row.appendChild(avatar);
+                }
+                var bubble = document.createElement("p");
+                bubble.className = "tchat-bubble";
+                var gif = gifPattern.exec(line.body || "");
+                if (gif) {
+                    bubble.classList.add("tchat-bubble-gif");
+                    var picture = document.createElement("img");
+                    picture.alt = "GIF";
+                    picture.src = gif[1];
+                    bubble.appendChild(picture);
+                } else {
+                    bubble.textContent = line.body || "";
+                }
+                var heart = heartTpl.content.firstElementChild.cloneNode(true);
+                if (mine) {
+                    row.appendChild(heart);
+                    row.appendChild(bubble);
+                } else {
+                    row.appendChild(bubble);
+                    row.appendChild(heart);
+                }
+                log.appendChild(row);
+                log.scrollTop = log.scrollHeight;
+            }
+            var subscription = null;
+            var client = new StompJs.Client({
+                webSocketFactory: function () { return new SockJS("/ws"); },
+                connectHeaders: headers,
+                reconnectDelay: 3000,
+                onConnect: function () {
+                    if (status) status.textContent = "";
+                    if (subscription) {
+                        subscription.unsubscribe();
+                    }
+                    subscription = client.subscribe("/user/queue/messages", function (frame) {
+                        var line;
+                        try { line = JSON.parse(frame.body); } catch (e) { return; }
+                        if (line.error) {
+                            if (status) status.textContent = line.error;
+                            return;
+                        }
+                        var fromMe = line.senderId === me && line.recipientId === other;
+                        var fromThem = line.senderId === other && line.recipientId === me;
+                        if (fromMe || fromThem) append(line);
+                    });
+                },
+                onWebSocketClose: function () {
+                    if (status) status.textContent = "Mất kết nối. Đang thử lại.";
+                }
+            });
+            function sendText(text) {
+                if (!text) return;
+                if (!client.connected) {
+                    if (status) status.textContent = "Chưa kết nối.";
+                    return;
+                }
+                client.publish({
+                    destination: "/app/chat.send",
+                    body: JSON.stringify({ recipientId: other, body: text })
+                });
+            }
+            if (gifs) {
+                gifs.addEventListener("click", function (event) {
+                    var pick = event.target.closest(".tchat-gif-pick");
+                    if (!pick) return;
+                    sendText(pick.getAttribute("data-gif") || "");
+                    setGifsOpen(false);
+                });
+            }
+            form.addEventListener("submit", function (event) {
+                event.preventDefault();
+                var text = input.value.trim();
+                if (!text) return;
+                sendText(text);
+                input.value = "";
+            });
+            client.activate();
+        })();
+    </script>
+</section>
+</body>
+</html>

@@ -45,6 +45,13 @@ class SecurityAccessTest {
     }
 
     @Test
+    void anonymousVisitorCannotOpenChat() throws Exception {
+        mvc.perform(get("/chat"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/login"));
+    }
+
+    @Test
     void anonymousVisitorCannotOpenMatching() throws Exception {
         mvc.perform(get("/matching"))
                 .andExpect(status().is3xxRedirection())

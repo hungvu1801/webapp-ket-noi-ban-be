@@ -40,26 +40,68 @@
             </form>
         </div>
     </div>
-    <div class="panel" style="margin-top:16px">
-        <h2 style="margin-top:0;font-size:20px">Ảnh hồ sơ</h2>
-        <table>
-            <thead><tr><th>ID</th><th>URL</th><th>Ảnh chính</th><th></th></tr></thead>
-            <tbody>
-            <tr th:each="p : ${user.photos}">
-                <td th:text="${p.id}"></td>
-                <td th:text="${p.url}"></td>
-                <td th:text="${p.primaryPhoto ? '✔' : ''}"></td>
-                <td>
-                    <form th:if="${!p.primaryPhoto}" method="post"
-                          th:action="@{|${primaryBase}/${p.id}/primary|}">
-                        <button class="btn btn-sm btn-ghost" type="submit">Đặt làm ảnh chính</button>
-                    </form>
-                </td>
-            </tr>
-            <tr th:if="${#lists.isEmpty(user.photos)}"><td colspan="4">Chưa có ảnh</td></tr>
-            </tbody>
-        </table>
+    <div class="panel gallery-panel">
+        <h2>Ảnh hồ sơ</h2>
+        <p class="sub" th:if="${#lists.isEmpty(user.photos)}">Chưa có ảnh</p>
+        <div class="gallery" th:if="${!#lists.isEmpty(user.photos)}">
+            <figure class="gallery-item" th:each="p, stat : ${user.photos}"
+                    th:classappend="${p.primaryPhoto} ? ' is-primary'">
+                <button type="button" class="gallery-open"
+                        th:attr="data-src=${p.url}"
+                        th:aria-label="|Xem ảnh ${stat.count}|">
+                    <img th:src="${p.url}" alt="">
+                </button>
+                <span th:if="${p.primaryPhoto}" class="gallery-badge">Ảnh chính</span>
+                <form th:if="${!p.primaryPhoto}" method="post"
+                      th:action="@{|${primaryBase}/${p.id}/primary|}">
+                    <button class="btn btn-sm btn-ghost" type="submit">Đặt làm ảnh chính</button>
+                </form>
+            </figure>
+        </div>
     </div>
+    <div class="lightbox" id="gallery-lightbox" hidden>
+        <button type="button" class="lightbox-close" data-close aria-label="Đóng">×</button>
+        <button type="button" class="lightbox-nav lightbox-prev" data-prev aria-label="Ảnh trước">‹</button>
+        <img alt="">
+        <button type="button" class="lightbox-nav lightbox-next" data-next aria-label="Ảnh sau">›</button>
+    </div>
+    <script>
+        (function () {
+            var items = Array.prototype.slice.call(document.querySelectorAll(".gallery-open"));
+            var box = document.getElementById("gallery-lightbox");
+            if (!box || !items.length) return;
+            var img = box.querySelector("img");
+            var index = 0;
+            if (items.length < 2) {
+                box.querySelector("[data-prev]").hidden = true;
+                box.querySelector("[data-next]").hidden = true;
+            }
+            function show(i) {
+                index = (i + items.length) % items.length;
+                img.src = items[index].getAttribute("data-src");
+                box.hidden = false;
+            }
+            function close() {
+                box.hidden = true;
+                img.removeAttribute("src");
+            }
+            items.forEach(function (btn, i) {
+                btn.addEventListener("click", function () { show(i); });
+            });
+            box.querySelector("[data-close]").addEventListener("click", close);
+            box.querySelector("[data-prev]").addEventListener("click", function () { show(index - 1); });
+            box.querySelector("[data-next]").addEventListener("click", function () { show(index + 1); });
+            box.addEventListener("click", function (event) {
+                if (event.target === box) close();
+            });
+            document.addEventListener("keydown", function (event) {
+                if (box.hidden) return;
+                if (event.key === "Escape") close();
+                if (event.key === "ArrowLeft") show(index - 1);
+                if (event.key === "ArrowRight") show(index + 1);
+            });
+        })();
+    </script>
 </section>
 </body>
 </html>

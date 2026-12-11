@@ -30,6 +30,7 @@
                     </h2>
                     <p class="swipe-label">Giới thiệu</p>
                     <p class="swipe-bio" th:text="${card.bio == null or #strings.isEmpty(#strings.trim(card.bio))} ? 'Chưa có giới thiệu' : ${card.bio}">Giới thiệu</p>
+                    <a class="btn btn-grad swipe-chat" th:href="@{/chat/{id}(id=${card.userId})}">Nhắn tin</a>
                 </div>
             </article>
             <p class="swipe-count" id="swipe-count" th:text="|1 / ${#lists.size(cards)}|">1 / 1</p>

@@ -7,6 +7,7 @@ import com.hutech.matching.model.Gender;
 import com.hutech.matching.model.Photo;
 import com.hutech.matching.model.RelationshipGoal;
 import com.hutech.matching.model.Role;
+import com.hutech.matching.repository.ChatMessageRepository;
 import com.hutech.matching.repository.MatchingRepository;
 import com.hutech.matching.repository.PhotoRepository;
 import com.hutech.matching.repository.RelationshipGoalRepository;
@@ -39,6 +40,7 @@ class UserServiceTest {
     @Autowired UserRepository userRepository;
     @Autowired PhotoRepository photoRepository;
     @Autowired MatchingRepository matchingRepository;
+    @Autowired ChatMessageRepository chatMessageRepository;
     @Autowired MatchingService matchingService;
     @Autowired RelationshipGoalRepository goalRepository;
     @Autowired RoleRepository roleRepository;
@@ -48,6 +50,7 @@ class UserServiceTest {
 
     @BeforeEach
     void setUp() {
+        chatMessageRepository.deleteAll();
         matchingRepository.deleteAll();
         photoRepository.deleteAll();
         userRepository.deleteAll();
