@@ -38,7 +38,7 @@ public class MatchingService {
         entityManager.flush();
         List<Prepared> people = new ArrayList<>();
         for (AppUser user : userRepository.findAll()) {
-            if (isAdmin(user)) {
+            if (isAdmin(user) || !user.isEnabled()) {
                 continue;
             }
             TextBenchmark.PreparedText text = TextBenchmark.prepare(TextBenchmark.profileText(user));
@@ -75,7 +75,7 @@ public class MatchingService {
     @Transactional(readOnly = true)
     public List<MatchRow> allRows() {
         return matchingRepository.findAllByOrderByMatchPercentDesc().stream()
-                .filter(row -> !involvesAdmin(row))
+                .filter(row -> !involvesAdmin(row) && !involvesBanned(row))
                 .map(row -> toRow(row, null))
                 .toList();
     }
@@ -83,7 +83,7 @@ public class MatchingService {
     @Transactional(readOnly = true)
     public List<MatchRow> rowsFor(Long userId) {
         return matchingRepository.findByUser1_IdOrUser2_IdOrderByMatchPercentDesc(userId, userId).stream()
-                .filter(row -> !involvesAdmin(row))
+                .filter(row -> !involvesAdmin(row) && !involvesBanned(row))
                 .map(row -> toRow(row, userId))
                 .toList();
     }
@@ -92,7 +92,7 @@ public class MatchingService {
     @Transactional(readOnly = true)
     public List<SwipeCard> cardsFor(Long userId) {
         return matchingRepository.findByUser1_IdOrUser2_IdOrderByMatchPercentDesc(userId, userId).stream()
-                .filter(row -> !involvesAdmin(row))
+                .filter(row -> !involvesAdmin(row) && !involvesBanned(row))
                 .map(row -> toCard(row, userId))
                 .toList();
     }
@@ -103,6 +103,10 @@ public class MatchingService {
 
     private static boolean involvesAdmin(UserMatch match) {
         return isAdmin(match.getUser1()) || isAdmin(match.getUser2());
+    }
+
+    private static boolean involvesBanned(UserMatch match) {
+        return !match.getUser1().isEnabled() || !match.getUser2().isEnabled();
     }
 
     private MatchRow toRow(UserMatch match, Long focusUserId) {

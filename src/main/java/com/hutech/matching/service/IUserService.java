@@ -15,4 +15,6 @@ public interface IUserService {
     void addPhoto(Long userId, MultipartFile file);
     void setPrimaryPhoto(Long userId, Long photoId);
     void deleteUser(Long id);
+    void banUser(Long id);
+    void unbanUser(Long id);
 }

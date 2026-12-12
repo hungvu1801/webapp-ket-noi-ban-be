@@ -30,10 +30,18 @@
             </a>
             <div class="meta">
                 <span class="chip" th:text="${u.goal != null ? u.goal.name : 'Chưa có mục tiêu'}">Mục tiêu</span>
+                <span th:if="${!u.enabled}" class="chip chip-ban">Đã cấm</span>
                 <p class="city" th:text="${u.city + ' · ' + u.gender.label}">Thành phố</p>
                 <div class="actions">
                     <a class="btn btn-sm btn-ghost" th:href="@{/users/{id}(id=${u.id})}">Xem</a>
                     <a class="btn btn-sm btn-ghost" th:href="@{/users/edit/{id}(id=${u.id})}">Sửa</a>
+                    <form th:if="${u.enabled}" th:action="@{/users/{id}/ban(id=${u.id})}" method="post"
+                          onsubmit="return confirm('Cấm người dùng này? Họ sẽ không thể đăng nhập.')">
+                        <button class="btn btn-sm btn-warn" type="submit">Cấm</button>
+                    </form>
+                    <form th:unless="${u.enabled}" th:action="@{/users/{id}/unban(id=${u.id})}" method="post">
+                        <button class="btn btn-sm btn-ghost" type="submit">Bỏ cấm</button>
+                    </form>
                     <form th:action="@{/users/delete/{id}(id=${u.id})}" method="post"
                           onsubmit="return confirm('Xóa người dùng này? Ảnh của người dùng cũng bị xóa.')">
                         <button class="btn btn-sm btn-danger" type="submit">Xóa</button>

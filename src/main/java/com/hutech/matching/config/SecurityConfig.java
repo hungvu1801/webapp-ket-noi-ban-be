@@ -22,7 +22,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.ignoringRequestMatchers("/ws", "/ws/**"))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/login", "/register", "/css/**", "/js/**", "/error").permitAll()
-                        .requestMatchers("/users/**", "/goals/**").hasRole("ADMIN")
+                        .requestMatchers("/users/**", "/goals/**", "/dashboard/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/matching/recalculate").hasRole("ADMIN")
                         .requestMatchers("/account/**", "/chat/**", "/ws", "/ws/**").authenticated()
                         .anyRequest().authenticated())
@@ -41,6 +41,6 @@ public class SecurityConfig {
             throws IOException {
         boolean admin = authentication.getAuthorities().stream()
                 .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
-        response.sendRedirect(request.getContextPath() + (admin ? "/users" : "/account"));
+        response.sendRedirect(request.getContextPath() + (admin ? "/dashboard" : "/account"));
     }
 }
