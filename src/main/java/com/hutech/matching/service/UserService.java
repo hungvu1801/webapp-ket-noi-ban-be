@@ -162,6 +162,25 @@ public class UserService implements IUserService {
         matchingService.recalculateAll();
     }
 
+    @Override
+    @Transactional
+    public void banUser(Long id) {
+        AppUser user = getUserById(id);
+        if (user.getRole() != null && Role.ADMIN.equals(user.getRole().getName())) {
+            throw new BusinessException(null, "Không thể cấm tài khoản quản trị");
+        }
+        user.setEnabled(false);
+        userRepository.save(user);
+    }
+
+    @Override
+    @Transactional
+    public void unbanUser(Long id) {
+        AppUser user = getUserById(id);
+        user.setEnabled(true);
+        userRepository.save(user);
+    }
+
     private void checkAge(AppUser user) {
         if (user.getBirthDate() != null && user.getAge() < MIN_AGE) {
             throw new BusinessException("birthDate", "User must be at least " + MIN_AGE + " or older");
