@@ -43,6 +43,7 @@ secrets.yml
 node_modules
 /.kotlin/
 .idea/*
+.scripts/*
 # Maven
 target/
 
@@ -51,6 +52,11 @@ Thumbs.db
 
 # Logs
 *.log
+
+# HTTPS / production — sensitive data not committed
+certbot/conf/
+certbot/www/
+.env
 
 bao-cao-socket-chat.md
 bao-cao-matching.md

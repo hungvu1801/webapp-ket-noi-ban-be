@@ -1,0 +1,28 @@
+root = true
+
+# Default: LF for all text files
+[*]
+end_of_line = lf
+charset = utf-8
+trim_trailing_whitespace = true
+insert_final_newline = true
+
+# Shell scripts — always LF regardless of OS
+[*.sh]
+end_of_line = lf
+indent_style = space
+indent_size = 4
+
+# Java / XML / YAML / Properties
+[*.{java,xml,yml,yaml,properties}]
+indent_style = space
+indent_size = 4
+
+# Nginx config
+[*.conf]
+indent_style = space
+indent_size = 4
+
+# Markdown — keep trailing spaces (they mean line break)
+[*.md]
+trim_trailing_whitespace = false

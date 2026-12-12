@@ -1,0 +1,17 @@
+.git
+.gitignore
+.idea
+.vscode
+.cursor
+target
+certbot
+.env
+*.md
+.scripts
+infra
+nginx
+terminals
+**/*.log
+docker-compose*.yml
+Dockerfile
+.dockerignore

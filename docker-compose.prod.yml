@@ -1,0 +1,101 @@
+# docker-compose.prod.yml
+# Production stack: MySQL + Floci + Spring Boot app + Nginx (HTTPS)
+# + Certbot renewal + DuckDNS DDNS.
+#
+# After the one-time certificate bootstrap (see infra/README.md), start
+# the entire system with:
+#   docker compose -f docker-compose.prod.yml up -d --build
+
+include:
+  - docker-compose.yml   # pulls in mysql, floci, s3-init
+
+services:
+
+  # --------------------------------------------------------------------------
+  # Spring Boot application
+  # --------------------------------------------------------------------------
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: matching-demo:prod
+    container_name: matching-app
+    restart: unless-stopped
+    expose:
+      - "8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/matching_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true&characterEncoding=UTF-8
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ""
+      APP_S3_ENDPOINT: http://floci:4566
+      APP_S3_PUBLIC_BASE_URL: https://thienph.duckdns.org/matching-photos
+      SERVER_FORWARD_HEADERS_STRATEGY: NATIVE
+    depends_on:
+      mysql:
+        condition: service_healthy
+      floci:
+        condition: service_healthy
+      s3-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080'"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 90s
+
+  # --------------------------------------------------------------------------
+  # Nginx — reverse proxy with SSL termination
+  # --------------------------------------------------------------------------
+  nginx:
+    image: nginx:alpine
+    container_name: matching-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./certbot/www:/var/www/certbot:ro    # ACME challenge webroot
+      - ./certbot/conf:/etc/letsencrypt:ro   # Let's Encrypt certificates
+    command: >
+      /bin/sh -c 'while :; do sleep 6h; nginx -s reload; done &
+      exec nginx -g "daemon off;"'
+    depends_on:
+      app:
+        condition: service_healthy
+      floci:
+        condition: service_healthy
+
+  # --------------------------------------------------------------------------
+  # Certbot — renews the Let's Encrypt certificate every 12 hours
+  # --------------------------------------------------------------------------
+  certbot:
+    image: certbot/certbot
+    container_name: matching-certbot
+    restart: unless-stopped
+    volumes:
+      - ./certbot/www:/var/www/certbot
+      - ./certbot/conf:/etc/letsencrypt
+    # certbot renew is a no-op when the certificate has more than 30 days left
+    entrypoint: >
+      /bin/sh -c "trap exit TERM;
+        while :; do
+          certbot renew --quiet --webroot -w /var/www/certbot;
+          sleep 12h & wait $${!};
+        done"
+
+  # --------------------------------------------------------------------------
+  # DuckDNS — updates the dynamic IP on duckdns.org every 5 minutes
+  # --------------------------------------------------------------------------
+  duckdns:
+    image: lscr.io/linuxserver/duckdns:latest
+    container_name: matching-duckdns
+    restart: unless-stopped
+    environment:
+      - SUBDOMAINS=thienph
+      # Read from .env file; fails with a clear message if not set
+      - TOKEN=${DUCKDNS_TOKEN:?Missing DUCKDNS_TOKEN — copy .env.example to .env and set DUCKDNS_TOKEN}
+      - TZ=Asia/Ho_Chi_Minh
+      - LOG_FILE=false

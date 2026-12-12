@@ -18,12 +18,13 @@ services:
       AWS_SECRET_ACCESS_KEY: test
       AWS_DEFAULT_REGION: us-east-1
     entrypoint: [ "/bin/sh", "-c" ]
-    command: |
-      until aws s3api head-bucket --bucket matching-photos --endpoint-url http://floci:4566 \
-        || aws s3 mb s3://matching-photos --endpoint-url http://floci:4566
-      do
-        sleep 2
-      done
+    command:
+      - |
+        until aws s3api head-bucket --bucket matching-photos --endpoint-url http://floci:4566 \
+          || aws s3 mb s3://matching-photos --endpoint-url http://floci:4566
+        do
+          sleep 2
+        done
     restart: "no"
   mysql:
     image: mysql:8.4
@@ -36,6 +37,12 @@ services:
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
     ports: ["3306:3306"]
     volumes: [mysql_data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
 volumes:
   mysql_data:
   floci-data:
