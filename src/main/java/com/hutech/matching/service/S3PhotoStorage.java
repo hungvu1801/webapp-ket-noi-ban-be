@@ -1,17 +1,22 @@
 package com.hutech.matching.service;
 
 import com.hutech.matching.exception.BusinessException;
+import com.hutech.matching.exception.ResourceNotFoundException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.core.exception.SdkClientException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.HeadBucketRequest;
 import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
@@ -77,15 +82,40 @@ public class S3PhotoStorage implements PhotoStorage {
         } catch (SdkClientException ex) {
             throw new BusinessException("Could not store photo: " + ex.getMessage());
         }
-        return publicBaseUrl + "/" + key;
+        return PhotoUrls.MEDIA_PREFIX + key;
+    }
+
+    @Override
+    public StoredPhoto load(String key) {
+        if (!PhotoUrls.isAllowedKey(key)) {
+            throw new ResourceNotFoundException("Photo not found");
+        }
+        try {
+            ResponseBytes<GetObjectResponse> object = s3.getObjectAsBytes(
+                    GetObjectRequest.builder().bucket(bucket).key(key).build());
+            String type = object.response().contentType();
+            if (type == null || type.isBlank()) {
+                type = typeForKey(key);
+            }
+            return new StoredPhoto(object.asByteArray(), type);
+        } catch (NoSuchKeyException ex) {
+            throw new ResourceNotFoundException("Photo not found");
+        } catch (S3Exception ex) {
+            if (ex.statusCode() == 404) {
+                throw new ResourceNotFoundException("Photo not found");
+            }
+            throw new BusinessException("Could not load photo: " + ex.getMessage());
+        } catch (SdkClientException ex) {
+            throw new BusinessException("Could not load photo: " + ex.getMessage());
+        }
     }
 
     @Override
     public void delete(String url) {
-        if (url == null || !url.startsWith(publicBaseUrl + "/")) {
+        String key = PhotoUrls.objectKey(url, publicBaseUrl);
+        if (!PhotoUrls.isAllowedKey(key)) {
             return;
         }
-        String key = url.substring(publicBaseUrl.length() + 1);
         try {
             s3.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(key).build());
         } catch (SdkClientException ex) {
@@ -124,6 +154,16 @@ public class S3PhotoStorage implements PhotoStorage {
             }
             throw ex;
         }
+    }
+
+    private static String typeForKey(String key) {
+        if (key.endsWith(".png")) {
+            return "image/png";
+        }
+        if (key.endsWith(".webp")) {
+            return "image/webp";
+        }
+        return "image/jpeg";
     }
 
     private static String stripTrailingSlash(String value) {

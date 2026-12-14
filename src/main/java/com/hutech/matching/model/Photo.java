@@ -1,5 +1,6 @@
 package com.hutech.matching.model;
 
+import com.hutech.matching.service.PhotoUrls;
 import jakarta.persistence.*;
 
 /**
@@ -32,7 +33,8 @@ public class Photo {
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
-    public String getUrl() { return url; }
+    /** Path the browser should request. Older Floci URLs are rewritten; the column is left as stored. */
+    public String getUrl() { return PhotoUrls.browserPath(url); }
     public void setUrl(String url) { this.url = url; }
     public boolean isPrimaryPhoto() { return primaryPhoto; }
     public void setPrimaryPhoto(boolean primaryPhoto) { this.primaryPhoto = primaryPhoto; }

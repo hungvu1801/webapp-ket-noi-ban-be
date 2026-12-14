@@ -1,9 +1,11 @@
 package com.hutech.matching;
 
+import com.hutech.matching.service.NoOpPhotoStorage;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -11,6 +13,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -63,6 +66,29 @@ class SecurityAccessTest {
     void userCanReadMatchingButCannotRecalculate() throws Exception {
         mvc.perform(get("/matching")).andExpect(status().isOk());
         mvc.perform(post("/matching/recalculate").with(csrf())).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void anonymousVisitorCannotOpenPhotos() throws Exception {
+        mvc.perform(get("/media/users/3/abc.jpg"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/login"));
+    }
+
+    @Test
+    @WithMockUser(username = "minhanh", roles = "USER")
+    void userCanLoadAProfilePhoto() throws Exception {
+        mvc.perform(get("/media/users/3/abc.jpg"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_JPEG))
+                .andExpect(content().bytes(NoOpPhotoStorage.TEST_BYTES));
+    }
+
+    @Test
+    @WithMockUser(username = "minhanh", roles = "USER")
+    void userCannotLoadARejectedPhotoKey() throws Exception {
+        mvc.perform(get("/media/users/3/photo.gif")).andExpect(status().isNotFound());
+        mvc.perform(get("/media/users/abc/a.jpg")).andExpect(status().isNotFound());
     }
 
     @Test
