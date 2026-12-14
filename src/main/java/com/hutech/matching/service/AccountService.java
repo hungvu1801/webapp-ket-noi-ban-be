@@ -27,6 +27,7 @@ public class AccountService implements UserDetailsService {
         return User.withUsername(account.getUsername())
                 .password(account.getPassword())
                 .authorities("ROLE_" + roleName)
+                .disabled(!account.isEnabled())
                 .build();
     }
 }

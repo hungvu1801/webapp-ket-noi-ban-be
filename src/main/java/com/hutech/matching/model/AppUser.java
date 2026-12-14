@@ -60,6 +60,9 @@ public class AppUser {
     @Column(name = "bio", length = 500)
     private String bio;
 
+    @Column(name = "enabled", nullable = false, columnDefinition = "TINYINT(1) NOT NULL DEFAULT 1")
+    private boolean enabled = true;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -134,6 +137,8 @@ public class AppUser {
     public void setCity(String city) { this.city = city; }
     public String getBio() { return bio; }
     public void setBio(String bio) { this.bio = bio; }
+    public boolean isEnabled() { return enabled; }
+    public void setEnabled(boolean enabled) { this.enabled = enabled; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public RelationshipGoal getGoal() { return goal; }
     public void setGoal(RelationshipGoal goal) { this.goal = goal; }

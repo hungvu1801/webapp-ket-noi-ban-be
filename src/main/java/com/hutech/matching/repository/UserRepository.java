@@ -29,4 +29,8 @@ public interface UserRepository extends JpaRepository<AppUser, Long> {
     boolean existsByUsernameIgnoreCaseAndIdNot(String username, Long id);
 
     long countByRole_Id(Integer roleId);
+
+    long countByEnabledFalse();
+
+    long countByRole_Name(String roleName);
 }

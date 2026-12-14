@@ -22,4 +22,7 @@ public interface MatchingRepository extends JpaRepository<UserMatch, Long> {
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("delete from UserMatch m where m.user1.id = :id or m.user2.id = :id")
     void deleteInvolving(@Param("id") Long id);
+
+    @Query("select coalesce(avg(m.matchPercent), 0) from UserMatch m")
+    double averageMatchPercent();
 }

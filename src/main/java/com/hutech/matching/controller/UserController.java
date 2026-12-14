@@ -122,6 +122,26 @@ public class UserController {
         return "redirect:/users";
     }
 
+    // BAN
+    @PostMapping("/{id}/ban")
+    public String banUser(@PathVariable Long id, RedirectAttributes ra) {
+        try {
+            userService.banUser(id);
+            ra.addFlashAttribute("success", "Đã cấm người dùng #" + id);
+        } catch (com.hutech.matching.exception.BusinessException ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/users";
+    }
+
+    // UNBAN
+    @PostMapping("/{id}/unban")
+    public String unbanUser(@PathVariable Long id, RedirectAttributes ra) {
+        userService.unbanUser(id);
+        ra.addFlashAttribute("success", "Đã bỏ cấm người dùng #" + id);
+        return "redirect:/users";
+    }
+
     private void loadFormData(Model model) {
         model.addAttribute("goals", goalService.getAll());
         model.addAttribute("genders", Gender.values());
